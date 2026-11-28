@@ -1,6 +1,6 @@
 {
-  "version": "0.5.21",
+  "version": "0.5.22",
   "protocol": 1,
   "updated": "2026-11-28",
-  "notes": "Las capturas de Telares se publican para los demás equipos aunque el almacén local ya tenga 128 claves."
+  "notes": "El dashboard de Telares muestra por día la meta, producción y eficiencia de cada operador en cada telar."
 }

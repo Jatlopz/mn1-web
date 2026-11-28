@@ -28,6 +28,7 @@
 .loom-day-track {height:46px;display:flex;align-items:flex-end;background:#8096ad15;border-radius:4px;overflow:hidden}
 .loom-day-track span {width:100%;border-radius:4px;background:#73ebbd}
 .loom-day-track span[data-level=warning]{background:#ffc26b}.loom-day-track span[data-level=low]{background:#ff778c}
+.loom-person-detail{width:100%;margin-top:12px;padding:.55rem .75rem}.loom-daily-breakdown{margin-top:22px}.loom-daily-heading{display:flex;justify-content:space-between;gap:12px;align-items:end}.loom-daily-heading h4,.loom-daily-heading p{margin:0}.loom-daily-scroll{margin-top:12px;max-height:min(58vh,620px);overflow:auto;border:1px solid var(--line,#344454);border-radius:16px;background:color-mix(in srgb,var(--surface,#111b29) 88%,transparent)}.loom-daily-table{width:100%;min-width:920px;border-collapse:separate;border-spacing:0;font-size:.82rem;font-variant-numeric:tabular-nums}.loom-daily-table th{position:sticky;top:0;z-index:2;text-align:left;padding:11px 12px;background:var(--surface-high,#1d2a3a);color:var(--text-muted,#bbcad5);border-bottom:1px solid var(--line,#344454);white-space:nowrap}.loom-daily-table td{padding:10px 12px;border-bottom:1px solid color-mix(in srgb,var(--line,#344454) 70%,transparent);vertical-align:middle}.loom-daily-table tr[data-bench-start=true]:not(:first-child) td{border-top:2px solid color-mix(in srgb,var(--lime,#8ed8ff) 55%,transparent)}.loom-daily-table td:first-child{position:sticky;left:0;z-index:1;background:var(--surface,#111b29)}.loom-daily-table td strong,.loom-daily-table td small{display:block}.loom-daily-table td small{margin-top:2px;font-size:.68rem;color:var(--text-muted,#bbcad5)}.loom-daily-person{font-weight:700;min-width:150px}.loom-daily-number{font-weight:650;white-space:nowrap}.loom-daily-table tbody tr:hover td{background-color:color-mix(in srgb,var(--lime,#8ed8ff) 7%,var(--surface,#111b29))}
 @media(max-width:650px){
  .looms-sheet tbody tr:not(.looms-note-row){grid-template-columns:minmax(55px,.72fr) repeat(2,minmax(0,1fr));gap:3px 8px}
  .looms-sheet tbody tr>td:first-child{grid-area:1/1!important}.looms-sheet tbody tr>td:nth-child(2){grid-area:2/1;font-size:11px;color:var(--text-muted)}
@@ -35,6 +36,7 @@
  .looms-sheet td:nth-child(-n+2),.looms-sheet td:has(output){padding:0}
  .looms-sheet td>label.looms-field{font-size:0}.looms-sheet td:nth-child(3)>label:before,.looms-sheet td:nth-child(5)>label:before {font-size:11px}.looms-sheet td:nth-child(3)>label:before{content:"TA · metros"}.looms-sheet td:nth-child(5)>label:before{content:"TC · metros"}
  .looms-sheet .looms-eff{font-size:.85rem}
+ .loom-daily-scroll{max-height:54vh;border-radius:12px}.loom-daily-table{min-width:760px;font-size:.76rem}.loom-daily-table th,.loom-daily-table td{padding:9px 10px}.loom-daily-person{min-width:130px}
 }
 
 .loom-week-nav{display:flex;gap:6px;flex-wrap:wrap}.loom-week-nav button{padding:.5rem .75rem}

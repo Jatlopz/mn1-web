@@ -1,6 +1,6 @@
 import {isoWeekInfo} from './iso-calendar.js';
 import {normalizeRegistry} from './registry-model.js';
-import {loomDashboardPayload,sharedLoomView,loomAssignment,provisionSacosLooms,loomNumberFromName,weeklyTarget,applyLoomRoster,createLoomConfig,normalizeLoomConfig,loomConfigKey,loomWeekKey,createLoomWeek,normalizeLoomWeek,loomDays,loomText,loomNumber,loomMetric,loomDashboard,saveLoomShift,isLoomPhoto} from './looms-model.js';
+import {loomDashboardPayload,sharedLoomView,loomAssignment,provisionSacosLooms,loomNumberFromName,weeklyTarget,applyLoomRoster,createLoomConfig,normalizeLoomConfig,loomConfigKey,loomWeekKey,createLoomWeek,normalizeLoomWeek,loomDays,loomText,loomNumber,loomMetric,loomDashboard,loomDailyBreakdown,saveLoomShift,isLoomPhoto} from './looms-model.js';
 
 /** Decode only user-selected raster files; save a small, metadata-free JPEG thumbnail. */
 export async function prepareLoomPhoto(file,{root=document}={}){
@@ -361,7 +361,7 @@ export function createLoomStudio(getServices,{root=document,now=()=>new Date()}=
    const score=el('strong','looms-eff loom-person-score',fmt(summary.efficiency)+' %');
    score.dataset.level=summary.efficiency>=90?'good':summary.efficiency>=80?'warning':'low';
    card.append(score,el('small','',fmt(summary.actual)+' m de '+fmt(summary.target)+' m'));
-   if(dashboardDate)continue;
+   if(dashboardDate){if(!personFilter)card.append(btn('Ver telares',()=>{personFilter=id;render();},'button button-secondary loom-person-detail'));continue;}
    const trend=el('div','loom-week-trend');
    const days=loomDays(week.startDate).map(day=>loomDashboard(week,{shift:dashboardShift,personId:id,date:day}));
    const max=Math.max(100,...days.map(d=>d.efficiency||0));
@@ -375,6 +375,21 @@ export function createLoomStudio(getServices,{root=document,now=()=>new Date()}=
    card.append(trend);
   }
   if(ids.size)content.append(section);
+ }
+ function dailyBreakdown(week,config){
+  if(!dashboardDate)return;
+  const rows=loomDailyBreakdown(week,config,dashboardDate,{shift:dashboardShift,personId:personFilter}),section=el('section','loom-daily-breakdown');
+  const heading=el('div','loom-daily-heading'),dateLabel=new Date(dashboardDate+'T12:00:00').toLocaleDateString('es-HN',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  const titleBox=el('div');titleBox.append(el('h4','','Desglose diario por telar'),el('p','hint',dateLabel.charAt(0).toLocaleUpperCase('es')+dateLabel.slice(1)+(personFilter?' · Operador seleccionado':' · Todos los operadores')));heading.append(titleBox);section.append(heading);
+  if(!rows.length){section.append(el('p','looms-empty','No hay telares asignados a esta persona en la fecha y turno seleccionados.'));content.append(section);return;}
+  const shifts=dashboardShift?[dashboardShift]:['TA','TC'],scroll=el('div','loom-daily-scroll'),table=el('table','loom-daily-table');
+  table.setAttribute('aria-label','Desglose diario de producción y eficiencia por telar');const head=el('tr');for(const label of ['Telar','Meta 100%',...shifts.flatMap(turn=>['Operador '+turn,'Producción '+turn,'Eficiencia '+turn])]){const th=el('th','',label);th.scope='col';head.append(th);}const thead=el('thead');thead.append(head);const body=el('tbody');
+  const stateText=side=>!side?'—':side.state==='inactive'?'Inactivo':side.state==='unassigned'?'Sin asignar':'Pendiente';
+  for(const row of rows){const tr=el('tr');if(row.benchId!==rows[body.children.length-1]?.benchId)tr.dataset.benchStart='true';const machine=el('td');machine.append(el('strong','',row.machineName),el('small','',row.benchName));tr.append(machine,el('td','loom-daily-number',row.target===null?'—':fmt(row.target)));
+   for(const turn of shifts){const side=row[turn],person=el('td','loom-daily-person',side?.personName||stateText(side)),production=el('td','loom-daily-number',side?.actual===null||side?.actual===undefined?stateText(side):fmt(side.actual)),efficiency=el('td');if(side?.efficiency===null||side?.efficiency===undefined)efficiency.append(el('span','hint',stateText(side)));else{const score=el('strong','looms-eff',fmt(side.efficiency)+' %');score.dataset.level=side.efficiency>=90?'good':side.efficiency>=80?'warning':'low';efficiency.append(score);}tr.append(person,production,efficiency);}
+   body.append(tr);
+  }
+  table.append(thead,body);scroll.append(table);section.append(scroll,el('p','hint','La meta corresponde a 12 horas. La eficiencia respeta las horas guardadas en cada captura. Usa el filtro Persona para revisar únicamente los telares de un operador.'));content.append(section);
  }
  function localConfigPerson(id){return config.people.find(p=>p.id===id);}
  function renderDashboard(){
@@ -393,6 +408,7 @@ export function createLoomStudio(getServices,{root=document,now=()=>new Date()}=
   select(filters,'Turno del dashboard',dashboardShift,[['','Todos'],['TA','TA'],['TC','TC']],v=>{dashboardShift=v;render();},{tracked:false});select(filters,'Persona del dashboard',personFilter,options(config.people).map(([id,name])=>[id,id?name:'Todas']),v=>{personFilter=v;render();},{tracked:false});
   const data=loomDashboard(week,{shift:dashboardShift,personId:personFilter,date:dashboardDate});const tiles=el('div','looms-kpis');for(const [label,value] of [['Eficiencia ponderada',data.efficiency===null?'—':fmt(data.efficiency)+' %'],['Producción',fmt(data.actual)+' m'],['Meta ajustada',fmt(data.target)+' m'],['Brecha',fmt(data.gap)+' m'],['Capturas',String(data.recorded)],['Pendientes guardados',String(data.pending)],['Inactivos',String(data.inactive)]]){const card=el('article','looms-kpi');card.append(el('span','',label),el('strong','',value));tiles.append(card);}content.append(tiles,el('p','hint','Resultados de las capturas guardadas. Pendientes e inactivos no se suman como producción cero. La eficiencia total divide producción acumulada entre metas ajustadas acumuladas.'));
   operatorBoard(data,week,config,remote);
+  dailyBreakdown(week,config);
   if(!data.recorded){content.append(el('p','looms-empty','Aún no hay producción capturada para esta selección. Selecciona la bancada y el turno en Asignaciones y registra los metros en Captura.'));content.append(btn('Abrir captura',()=>{if(dashboardDate)date=dashboardDate;tabButtons.get('capture').click();}));return;}
   for(const [heading,items] of [['Evolución diaria por turno',data.daily]]){const chart=el('section','looms-chart');chart.append(el('h4','',heading));const maximum=Math.max(100,...items.map(i=>i.efficiency));for(const r of items){const line=el('div','looms-chart-row'),top=el('div','looms-chart-label');const identity=el('div','looms-chart-person');identity.append(el('strong','',r.name));top.append(identity,el('span','',fmt(r.efficiency)+' %'));const track=el('div','looms-track'),fill=el('span');fill.style.width=(r.efficiency/maximum*100)+'%';fill.dataset.level=r.efficiency>=90?'good':r.efficiency>=80?'warning':'low';track.setAttribute('role','meter');track.setAttribute('aria-label',r.name);track.setAttribute('aria-valuenow',String(r.efficiency));track.setAttribute('aria-valuemin','0');track.setAttribute('aria-valuemax',String(maximum));track.append(fill);line.append(top,track,el('small','',fmt(r.actual)+' m / '+fmt(r.target)+' m de meta ajustada'));chart.append(line);}content.append(chart);}
  }
