@@ -1,6 +1,6 @@
 {
-  "version": "0.5.19",
+  "version": "0.5.20",
   "protocol": 1,
-  "updated": "2026-11-26",
-  "notes": "El acceso de supervisor vuelve automáticamente a Telares y carga la semana compartida."
+  "updated": "2026-11-28",
+  "notes": "Telares conserva un respaldo local acotado y permite guardar aunque el almacén ya tenga 128 claves."
 }
