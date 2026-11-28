@@ -110,6 +110,27 @@ export function loomDashboard(week,{shift='',personId='',date=''}={}){
  return {...result(actual,target),recorded:selected.filter(r=>r.state==='recorded').length,inactive:selected.filter(r=>r.state==='inactive').length,pending:selected.filter(r=>r.state==='pending').length,people:unpack(people),daily:unpack(daily).sort((a,b)=>a.id.localeCompare(b.id))};
 }
 
+/** Daily matrix for the operational dashboard. Keeps historical capture names and targets. */
+export function loomDailyBreakdown(week,config,date,{shift='',personId=''}={}){
+ const current=normalizeLoomWeek(week,date),catalog=normalizeLoomConfig(config);
+ if(!loomDays(current.startDate).includes(date)||!['','TA','TC'].includes(shift))fail('La fecha o el turno del desglose no es válido.');
+ const people=new Map(catalog.people.map(person=>[person.id,person.name]));
+ const side=(machine,turn)=>{
+  if(shift&&shift!==turn)return null;
+  const capture=current.captures.find(row=>row.machineId===machine.id&&row.date===date&&row.shift===turn);
+  const assignment=loomAssignment(current,machine.benchId,turn,date),id=capture?.personId||assignment?.personId||'';
+  if(personId&&id!==personId)return null;
+  const metric=capture?loomMetric(capture):null;
+  return {personId:id,personName:capture?.personName||people.get(id)||'',state:capture?.state||(id?'missing':'unassigned'),actual:metric?.actual??null,hours:capture&&loomNumber(capture.hours,{hours:true}),adjustedTarget:metric?.target??null,efficiency:metric?.efficiency??null};
+ };
+ const machines=catalog.machines.filter(machine=>machine.enabled).map(machine=>({...machine})),known=new Set(machines.map(machine=>machine.id));
+ for(const capture of current.captures.filter(row=>row.date===date))if(!known.has(capture.machineId)){known.add(capture.machineId);machines.push({id:capture.machineId,name:capture.machineName,benchId:capture.benchId,baseTarget:capture.baseTarget,enabled:false});}
+ return machines.map(machine=>{
+  const bench=catalog.benches.find(value=>value.id===machine.benchId),historical=current.captures.find(row=>row.machineId===machine.id&&row.date===date),TA=side(machine,'TA'),TC=side(machine,'TC');
+  return {machineId:machine.id,machineName:historical?.machineName||machine.name,benchId:historical?.benchId||machine.benchId,benchName:historical?.benchName||bench?.name||'',target:loomNumber(historical?.baseTarget??weeklyTarget(current,machine)),TA,TC};
+ }).filter(row=>!personId||row.TA||row.TC);
+}
+
 /** A supervisor dashboard contains numeric captures and assignments. Photos and comments stay on the device. */
 export function loomDashboardPayload(config,week){
  const ids=new Set([...week.schedule,...week.captures].map(row=>row.personId).filter(Boolean));
