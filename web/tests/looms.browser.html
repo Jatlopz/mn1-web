@@ -112,12 +112,16 @@ const fullFrame=document.createElement('iframe');document.body.append(fullFrame)
 const fullLocal=new Map([[loomConfigKey(fullTeam.id),data.get(loomConfigKey(team.id))],[loomWeekKey(fullTeam.id,'2026-11-04'),data.get(loomWeekKey(team.id,'2026-11-04'))]]);
 for(let i=fullLocal.size;i<128;i++)fullLocal.set('qa.full.'+i,'x');
 const fullStorage={getText:async k=>fullLocal.get(k)??null,putText:async(k,v)=>{if(!fullLocal.has(k)&&fullLocal.size>=128)throw Error('El almacén admite un máximo de 128 claves.');fullLocal.set(k,v);}};
-const fullTool=createLoomStudio(()=>({storage:fullStorage}),{root:fullDoc,now:()=>new Date(2026,10,4)});await fullTool.open(fullTeam);await pause();
+let fullPublished=null,fullOnline=false;const fullSharing={read:async()=>({canPublish:true,item:fullPublished}),publish:async(t,monday,revision,payload)=>{if(!fullOnline)throw Error('Sin conexión');fullPublished={team:t.id,name:t.name,revision:revision+1,payload:structuredClone(payload)};return revision+1;}};
+const fullTool=createLoomStudio(()=>({storage:fullStorage,sharing:fullSharing}),{root:fullDoc,now:()=>new Date(2026,10,4)});await fullTool.open(fullTeam);await pause();
 const fullButton=name=>[...fullDoc.querySelectorAll('button')].find(b=>b.textContent===name),fullInput=label=>[...fullDoc.querySelectorAll('label')].find(l=>l.textContent.includes(label))?.querySelector('input,select');
 fullButton('Captura').click();await pause();const fullAmount=fullInput('Metros TA · Telar de ejemplo 1');fullAmount.value='610';fullAmount.dispatchEvent(new Event('input',{bubbles:true}));fullButton('Guardar cambios').click();await pause();
 check(!fullDoc.body.textContent.includes('máximo de 128 claves'),'Almacén lleno no bloquea la captura');
 check(JSON.parse(fullLocal.get(loomWeekKey(fullTeam.id,'2026-11-04'))).captures.some(row=>row.actual==='610'),'Sobrescribe la semana existente con 128 claves');
-await fullTool.close();
+await new Promise(r=>setTimeout(r,120));check(fullPublished===null&&JSON.parse(fullLocal.get(loomWeekKey(fullTeam.id,'2026-11-04')))._share?.pending===true,'Almacén lleno conserva la publicación pendiente dentro de la semana');
+await fullTool.close();fullOnline=true;await fullTool.open(fullTeam);await new Promise(r=>setTimeout(r,160));check(fullPublished?.payload.captures.some(row=>row[6]==='610'),'Almacén lleno reintenta y publica la captura para los demás equipos');
+await fullTool.close();const legacyWeek=JSON.parse(fullLocal.get(loomWeekKey(fullTeam.id,'2026-11-04'))),legacyCapture=legacyWeek.captures.find(row=>row.actual==='610');delete legacyWeek._share;legacyWeek.captures.push({...legacyCapture,date:'2026-11-05',actual:'620'});fullLocal.set(loomWeekKey(fullTeam.id,'2026-11-04'),JSON.stringify(legacyWeek));
+await fullTool.open(fullTeam);await new Promise(r=>setTimeout(r,160));check(fullPublished?.payload.captures.some(row=>row[1]==='2026-11-05'&&row[6]==='620'),'Recupera y publica capturas antiguas que quedaron sólo en el equipo');await fullTool.close();
 document.getElementById('qa').textContent='PASS · '+count+' pruebas de captura, dashboard, guardado y conservación';document.documentElement.dataset.qa='pass';
 }catch(e){document.getElementById('qa').textContent='FAIL · '+e.message+' · '+(e.stack||'');document.documentElement.dataset.qa='fail';}
 </script></html>

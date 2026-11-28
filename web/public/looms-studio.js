@@ -36,9 +36,9 @@ export function createLoomStudio(getServices,{root=document,now=()=>new Date()}=
  const shareStatus=el('p','hint');
  shareStatus.setAttribute('role','status');status.after(shareStatus);
  function enqueue(fn){const task=network.then(fn);network=task.catch(()=>{});return task;}
+ function shareKeys(value,monday){return {team:{...value},monday,revisionKey:loomWeekKey(value.id,monday).replace('mn1.l.','mn1.s.'),pendingKey:loomWeekKey(value.id,monday).replace('mn1.l.','mn1.p.')};}
  function sharingState(){
-  return {team:{...team},monday:week.startDate,enabledKey:'mn1.loom.share.'+team.id,
-    revisionKey:loomWeekKey(team.id,week.startDate).replace('mn1.l.','mn1.s.'),pendingKey:loomWeekKey(team.id,week.startDate).replace('mn1.l.','mn1.p.'),revision:0,
+  return {...shareKeys(team,week.startDate),enabledKey:'mn1.loom.share.'+team.id,revision:0,
     enabled:false,canPublish:false,item:null,pendingConflict:false,connected:false,notice:''};
  }
  function showShare(s){
@@ -47,6 +47,10 @@ export function createLoomStudio(getServices,{root=document,now=()=>new Date()}=
   if(active==='dashboard')render();
  }
  function samePayload(a,b){return Object.keys(a).every(k=>JSON.stringify(a[k])===JSON.stringify(b[k]));}
+ function payloadSuperset(local,remote){const contains=(left,right,key)=>{const rows=new Map(left.map(row=>[key(row),JSON.stringify(row)]));return right.every(row=>rows.get(key(row))===JSON.stringify(row));};return local.captures.length>remote.captures.length&&contains(local.people,remote.people,row=>row[0])&&contains(local.benches,remote.benches,row=>row[0])&&contains(local.schedule,remote.schedule,row=>row[0]+'|'+row[1]+'|'+row[3])&&contains(local.targets,remote.targets,row=>row[0])&&contains(local.captures,remote.captures,row=>row[0]+'|'+row[1]+'|'+row[2]);}
+ function embeddedShare(raw){try{const value=raw?JSON.parse(raw)._share:null,revision=Number(value?.revision);return {revision:Number.isSafeInteger(revision)&&revision>=0?revision:0,pending:value?.pending===true};}catch{return {revision:0,pending:false};}}
+ async function readShareState(s,storage,raw=loadedWeekRaw){const [revisionText,pendingText]=await Promise.all([storage.getText(s.revisionKey),storage.getText(s.pendingKey)]),fallback=embeddedShare(raw);return {revision:revisionText===null?fallback.revision:Number(revisionText)||0,pending:pendingText===null?fallback.pending:pendingText==='1'};}
+ async function writeShareState(s,storage,value){let limited=false;for(const [key,text] of [[s.revisionKey,String(value.revision||0)],[s.pendingKey,value.pending?'1':'0']])try{await storage.putText(key,text);}catch(error){if(!isVaultKeyLimit(error))throw error;limited=true;}if(!limited)return;const key=loomWeekKey(s.team.id,s.monday),current=await storage.getText(key);if(current===null)return;if(s===shared&&loadedWeekRaw!==null&&current!==loadedWeekRaw)throw Error('Los datos cambiaron en otra ventana. Cierra y vuelve a abrir antes de publicar.');const document=JSON.parse(current);document._share={revision:Number(value.revision)||0,pending:Boolean(value.pending)};const next=JSON.stringify(document);await storage.putText(key,next);if(s===shared)loadedWeekRaw=next;}
  function hasDashboardData(payload){return payload.captures.length>0||payload.schedule.length>0||payload.targets.some(row=>row[3]);}
  function adoptShared(item){
   if(!item||dirty)return false;
@@ -58,16 +62,15 @@ export function createLoomStudio(getServices,{root=document,now=()=>new Date()}=
  async function publish(s,payload){
   if(!s.enabled)return;
   try{
-    await getServices().storage.putText(s.pendingKey,'1');
+    await writeShareState(s,getServices().storage,{revision:s.revision,pending:true});
    if(s.item&&samePayload(payload,s.item.payload)){
-    await getServices().storage.putText(s.revisionKey,String(s.item.revision));s.revision=s.item.revision;
+    s.revision=s.item.revision;
    }else{
     const rev=await getServices().sharing.publish(s.team,s.monday,s.revision,payload);
     s.revision=Number(rev);
     s.item={team:s.team.id,name:s.team.name,revision:s.revision,payload};
-    await getServices().storage.putText(s.revisionKey,String(s.revision));
    }
-    await getServices().storage.putText(s.pendingKey,'0');
+    await writeShareState(s,getServices().storage,{revision:s.revision,pending:false});
     s.pendingConflict=false;s.connected=true;s.notice='Guardado y compartido con los supervisores.';
   }catch(e){
    s.notice='Guardado en este dispositivo. Publicación pendiente. '+e.message;
@@ -87,9 +90,8 @@ export function createLoomStudio(getServices,{root=document,now=()=>new Date()}=
    try{
     const storage=getServices().storage;
     const localSharing=(await storage.getText(s.enabledKey))==='1';
-    s.revision=Number(await storage.getText(s.revisionKey))||0;
-    const localRevision=s.revision;
-     const pending=(await storage.getText(s.pendingKey))==='1';
+    const localState=await readShareState(s,storage);s.revision=localState.revision;
+    const localRevision=s.revision,pending=localState.pending;
     const remote=alreadyRead||await getServices().sharing.read(s.team.plantId,s.monday);
     if(s!==shared||!dialog.open)return;
     s.connected=true;s.canPublish=remote.canPublish===true;s.item=remote.item;
@@ -100,8 +102,7 @@ export function createLoomStudio(getServices,{root=document,now=()=>new Date()}=
      s.notice=s.pendingConflict?'La semana cambió en otro equipo mientras tu publicación estaba pendiente. Tu copia local se conserva; usa Actualizar dashboard para adoptar la versión compartida.':s.item?'Dashboard compartido · '+s.item.name:'Todavía no hay un dashboard compartido para esta semana.';
      if(adopt&&s.item&&adoptShared(s.item)){
       loadedWeekRaw=await persist(loomWeekKey(s.team.id,s.monday),JSON.stringify(week),loadedWeekRaw);
-      await storage.putText(s.revisionKey,String(remoteRevision));
-      await storage.putText(s.pendingKey,'0');
+      await writeShareState(s,storage,{revision:remoteRevision,pending:false});
       s.revision=remoteRevision;s.pendingConflict=false;s.notice='Datos compartidos actualizados · '+s.item.name;
      }
      if(publishPending&&!s.pendingConflict&&s.enabled&&s.canPublish&&!dirty&&loadedWeekRaw!==null){
@@ -427,21 +428,20 @@ export function createLoomStudio(getServices,{root=document,now=()=>new Date()}=
   if(day.getUTCFullYear()>=1&&day.getUTCFullYear()<=9999)return selectWeek(day.toISOString().slice(0,10));
  }
  weekDate.addEventListener('change',()=>void selectWeek(weekDate.value));
-  async function loadWeek(selected){lock(true);try{const info=isoWeekInfo(selected),raw=await getServices().storage.getText(loomWeekKey(team.id,selected));let next=raw?normalizeLoomWeek(JSON.parse(raw),selected):createLoomWeek(selected);let published=null,pendingConflict=false;
+  async function loadWeek(selected){lock(true);try{const info=isoWeekInfo(selected),raw=await getServices().storage.getText(loomWeekKey(team.id,selected));let next=raw?normalizeLoomWeek(JSON.parse(raw),selected):createLoomWeek(selected);let published=null,pendingConflict=false,recoverRevision=0;
   if(getServices().sharing){
     try{published=await getServices().sharing.read(team.plantId,info.startDate);}catch{/* Offline captures stay available. */}
     if(published?.item){
       const payload=published.item.payload,view=sharedLoomView(payload,info.startDate);
-      const revisionKey=loomWeekKey(team.id,info.startDate).replace('mn1.l.','mn1.s.');
-       const pendingKey=loomWeekKey(team.id,info.startDate).replace('mn1.l.','mn1.p.');
-      const localRevision=Number(await getServices().storage.getText(revisionKey))||0;
-       pendingConflict=raw!==null&&(await getServices().storage.getText(pendingKey))==='1'&&localRevision<Number(published.item.revision||0);
-       if(!pendingConflict&&(raw===null||localRevision<Number(published.item.revision||0)))next=view.week;
+      const localState=await readShareState(shareKeys(team,info.startDate),getServices().storage,raw),localRevision=localState.revision,remoteRevision=Number(published.item.revision||0);
+       recoverRevision=raw!==null&&!localState.pending&&localRevision<remoteRevision&&payloadSuperset(loomDashboardPayload(config,next),payload)?remoteRevision:0;
+       pendingConflict=raw!==null&&localState.pending&&localRevision<remoteRevision;
+       if(!recoverRevision&&!pendingConflict&&(raw===null||localRevision<remoteRevision))next=view.week;
       const known=new Set(config.people.map(p=>p.id));
       for(const person of view.config.people)if(!known.has(person.id))config.people.push({...person,photoKey:''});
     }
   }
-  for(const m of config.machines){if(!Object.hasOwn(next.targets,m.id)&&weeklyTarget(next,m))next.targets[m.id]=weeklyTarget(next,m);}week=next;loadedWeekRaw=raw;shared=getServices().sharing?sharingState():null;if(shared)shared.pendingConflict=pendingConflict;shareStatus.textContent='';assignmentDate='';dashboardDate='';date=info.date;dirty=false;loadError=false;render();message(['Semana '+info.week,getServices().storage.message?.()].filter(Boolean).join(' · '));void refreshShared(shared,published,false,true);}catch{loadError=true;message('No se pudo leer la semana. El original no se reemplazará. Cierra y vuelve a intentar.',true);}finally{lock(false);}}
+  for(const m of config.machines){if(!Object.hasOwn(next.targets,m.id)&&weeklyTarget(next,m))next.targets[m.id]=weeklyTarget(next,m);}week=next;loadedWeekRaw=raw;shared=getServices().sharing?sharingState():null;if(shared){shared.pendingConflict=pendingConflict;if(recoverRevision){shared.revision=recoverRevision;await writeShareState(shared,getServices().storage,{revision:recoverRevision,pending:true});}}shareStatus.textContent='';assignmentDate='';dashboardDate='';date=info.date;dirty=false;loadError=false;render();message(['Semana '+info.week,getServices().storage.message?.()].filter(Boolean).join(' · '));void refreshShared(shared,published,false,true);}catch{loadError=true;message('No se pudo leer la semana. El original no se reemplazará. Cierra y vuelve a intentar.',true);}finally{lock(false);}}
  async function open(value){if(dialog.open||busy)return false;team={...value};shared=null;shareStatus.textContent='';config=null;week=null;loadError=false;dirty=false;controlLocks=new WeakMap();for(const c of dialog.querySelectorAll('button,input,select,textarea'))c.disabled=false;discardButton.hidden=true;active='dashboard';personFilter='';dashboardShift='';subtitle.textContent=team.name+' · Metros · TA / TC';content.replaceChildren();dialog.showModal();lock(true);message('Cargando Telares…');try{await getServices().storage.prepare?.(team.plantId,team.id);const raw=await getServices().storage.getText(loomConfigKey(team.id));config=raw?normalizeLoomConfig(JSON.parse(raw)):createLoomConfig();if(team.plantId==='sacos')config=provisionSacosLooms(config);loadedConfigRaw=raw;}catch{loadError=true;message('No se pudo leer la configuración. No se modificó ningún dato.',true);lock(false);return false;}let rosterMessage='';
   try{
    const workers=await getServices().getRoster?.(team.plantId);

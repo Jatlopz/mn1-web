@@ -1,6 +1,6 @@
 {
-  "version": "0.5.20",
+  "version": "0.5.21",
   "protocol": 1,
   "updated": "2026-11-28",
-  "notes": "Telares conserva un respaldo local acotado y permite guardar aunque el almacén ya tenga 128 claves."
+  "notes": "Las capturas de Telares se publican para los demás equipos aunque el almacén local ya tenga 128 claves."
 }
