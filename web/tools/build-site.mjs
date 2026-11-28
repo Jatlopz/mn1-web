@@ -16,6 +16,16 @@ const THEME_TEXTURES = Object.freeze([
   'themes/texture-halloween.svg',
   'themes/texture-winter.svg',
 ]);
+// Entry points todavía referenciados por instalaciones que conservaron el HTML de
+// la publicación anterior. Se publican con su contenido original y hash válido.
+export const COMPAT_ASSETS = Object.freeze([
+  'app.594db2dba0e3e28e.js',
+  'cloud-workspace.ae30ff3f10b1b36a.js',
+  'insforge-admin.da29b7b59f332a1f.js',
+  'loom-photos.e902dcf55723d68a.js',
+  'looms-studio.eb43f0b1fe9af1eb.js',
+  'styles.d3eb58864adb08b5.css',
+]);
 const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 // Metadatos aprobados en docs/STARTER-IMAGES.json. Se fijan aquí para que el empaquetado
 // no dependa de un JSON móvil y sólo pueda publicar estas dos imágenes.
@@ -232,6 +242,12 @@ export async function buildSite(source, destination) {
   }
   output['index.html'] = html;
   output[cssName] = css;
+  for (const name of COMPAT_ASSETS) {
+    const content = await readFile(new URL(`../compat-assets/0.5.23/${name}`, import.meta.url));
+    const expected = name.match(/\.([a-f0-9]{16})\.(?:js|css)$/)?.[1];
+    if (!expected || shortHash(content) !== expected || output[name]) throw Error('Invalid compatibility asset: ' + name);
+    output[name] = content;
+  }
   output['version.json'] = JSON.stringify(version, null, 2);
   output['.nojekyll'] = '';
   for (const [name, content] of Object.entries(output)) {
