@@ -71,9 +71,25 @@ const COMPAT_0525 = Object.freeze([
   'looms-studio.83e56ab1297196e9.js',
   'production-settings.68033d26e922e43c.js',
 ]);
-export const COMPAT_ASSETS = Object.freeze([...COMPAT_0523,...COMPAT_0524,...COMPAT_0525]);
+const COMPAT_0526 = Object.freeze([
+  'app.ff7dc7202487bef6.js',
+  'cloud-client.74f7e01dbda7417c.js',
+  'cloud-model.283101700a6b22d2.js',
+  'cloud-workspace.58b82bac1d65c47c.js',
+  'idea-attachment.a05db8db03a86375.js',
+  'meeting-report.897cacb0652470ba.js',
+  'profiles.d1d469dad6300b70.js',
+  'registry-admin.c0b38119f98708a6.js',
+  'renderer.f1b7461d7ff9bef5.js',
+  'starter-templates.476dc1889e0232a3.js',
+  'storage.55093e59df793d98.js',
+  'team-tool-library.f9f04b537e2d340f.js',
+  'voice.f0c3b712cf4514f3.js',
+]);
+export const COMPAT_ASSETS = Object.freeze([...COMPAT_0523,...COMPAT_0524,...COMPAT_0525,...COMPAT_0526]);
 const COMPAT_0524_SET = new Set(COMPAT_0524);
 const COMPAT_0525_SET = new Set(COMPAT_0525);
+const COMPAT_0526_SET = new Set(COMPAT_0526);
 const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 // Metadatos aprobados en docs/STARTER-IMAGES.json. Se fijan aquí para que el empaquetado
 // no dependa de un JSON móvil y sólo pueda publicar estas dos imágenes.
@@ -291,8 +307,9 @@ export async function buildSite(source, destination) {
   output['index.html'] = html;
   output[cssName] = css;
   for (const name of COMPAT_ASSETS) {
-    const release = COMPAT_0525_SET.has(name)
-      ? '0.5.25'
+    const release = COMPAT_0526_SET.has(name)
+      ? '0.5.26'
+      : COMPAT_0525_SET.has(name) ? '0.5.25'
       : COMPAT_0524_SET.has(name) ? '0.5.24' : '0.5.23';
     const content = await readFile(new URL(`../compat-assets/${release}/${name}`, import.meta.url));
     const expected = name.match(/\.([a-f0-9]{16})\.(?:js|css)$/)?.[1];

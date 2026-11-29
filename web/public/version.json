@@ -1,5 +1,5 @@
 {
-  "version": "0.5.26",
+  "version": "0.5.27",
   "protocol": 1,
   "updated": "2026-11-29",
   "notes": "Telares permite salir de una edición que no pudo guardarse y ofrece acceso directo a la cuenta administradora; conserva la corrección del límite local."
