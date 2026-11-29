@@ -28,8 +28,9 @@ export function createLoomStudio(getServices,{root=document,now=()=>new Date()}=
  weekNav.append(btn('← Semana anterior',()=>moveWeek(-1)),currentWeek,btn('Semana siguiente →',()=>moveWeek(1)));
  toolbar.append(weekField,weekLabel,weekNav);
  const tabs=el('nav','looms-tabs');tabs.setAttribute('aria-label','Secciones de Telares');const content=el('section','looms-content');
- const discardDialog=el('dialog','dialog looms-discard');discardDialog.setAttribute('aria-label','Descartar edición de Telares');discardDialog.append(el('h3','','¿Cerrar sin guardar esta edición?'),el('p','hint','La última versión guardada se conservará. Los cambios pendientes de esta pantalla se descartarán.'),btn('Seguir editando',()=>discardDialog.close()),btn('Descartar edición y cerrar',()=>{discardDialog.close();dirty=false;dialog.close();}));root.body.append(discardDialog);
- const discardButton=btn('Cerrar sin guardar',()=>discardDialog.showModal());discardButton.hidden=true;
+ let afterDiscard=null;
+ const discardDialog=el('dialog','dialog looms-discard');discardDialog.setAttribute('aria-label','Descartar edición de Telares');discardDialog.append(el('h3','','¿Cerrar sin guardar esta edición?'),el('p','hint','La última versión guardada se conservará. Los cambios pendientes de esta pantalla se descartarán.'),btn('Seguir editando',()=>{afterDiscard=null;discardDialog.close();}),btn('Descartar edición y cerrar',()=>{const next=afterDiscard;afterDiscard=null;discardDialog.close();dirty=false;dialog.close();if(next)void next();}));root.body.append(discardDialog);
+ const discardButton=btn('Cerrar sin guardar',()=>{if(!discardDialog.open)discardDialog.showModal();});discardButton.hidden=true;
  const saveButton=btn('Guardar cambios',save,'button button-primary'),footer=el('footer','looms-footer');footer.append(el('small','','Metros · Meta base de 12 horas · Captura compartida por planta'),discardButton,saveButton);
  dialog.append(header,toolbar,tabs,status,content,footer);root.body.append(dialog);
  let team=null,config=null,week=null,date='',assignmentDate='',dashboardDate='',active='dashboard',dirty=false,busy=false,formRows=[],personFilter='',dashboardShift='',loadError=false,loadedConfigRaw=null,loadedWeekRaw=null;
@@ -315,7 +316,12 @@ export function createLoomStudio(getServices,{root=document,now=()=>new Date()}=
   if(getServices().storage.receivesSettings&&shared?.item)content.append(el('p','hint','Asignaciones y metas compartidas por la planta. Los cambios guardados se publican para los demás supervisores.'));
   if(!config.benches.length)content.append(el('p','looms-empty','Primero crea las bancadas en Configuración.'));
  }
- function renderConfig(){titleFor('Catálogo local de Telares');if(!canConfigure()){content.append(el('p','hint','La configuración del catálogo corresponde al administrador.'));return;}
+ async function openAdministrator(){
+  const enter=async()=>{dialog.close();await getServices().openAdminLogin?.();};
+  if(dirty){afterDiscard=enter;if(!discardDialog.open)discardDialog.showModal();return;}
+  await enter();
+ }
+ function renderConfig(){titleFor('Catálogo local de Telares');if(getServices().storage.canPublishSettings===false){content.append(el('p','looms-status','Conecta la cuenta administradora para editar y guardar la configuración compartida.'),btn('Entrar como administrador',openAdministrator));}if(!canConfigure()){content.append(el('p','hint','La configuración del catálogo corresponde al administrador.'));return;}
   content.append(el('p','hint','Las máquinas se importan del catálogo central de planta. Personas, bancadas y metas se guardan sólo en este equipo y dispositivo. Archivar conserva los registros anteriores.'));
   content.append(btn('Importar máquinas de Telares',async()=>{if(!await save())return;lock(true);try{const raw=await getServices().getRegistry(team.plantId),registry=normalizeRegistry(raw,team.plantId);const process=registry.processes.find(p=>p.enabled&&p.flow==='entry'&&(p.code==='telares'||p.name.toLocaleLowerCase('es')==='telares'));if(!process)throw Error('No hay un proceso Telares de entrada habilitado en el catálogo.');const candidate=JSON.parse(JSON.stringify(config));let added=0;for(const m of process.resources.filter(m=>m.enabled&&m.kind==='machine'))if(!candidate.machines.some(v=>v.id===m.id||(loomNumberFromName(m.name)!==null&&loomNumberFromName(m.name)===loomNumberFromName(v.name)))){candidate.machines.push({id:m.id,name:m.name,enabled:true,benchId:'',baseTarget:''});added++;}const next=normalizeLoomConfig(candidate);if(!canConfigure())throw Error('La sesión de administrador ya no está disponible.');loadedConfigRaw=await persist(loomConfigKey(team.id),JSON.stringify(next),loadedConfigRaw);config=next;dirty=false;render();message(added+' máquinas incorporadas sin reemplazar metas existentes.');}catch(e){message(e.message,true);}finally{lock(false);}}));
   content.append(btn('Agregar telar local',()=>{
@@ -432,7 +438,7 @@ export function createLoomStudio(getServices,{root=document,now=()=>new Date()}=
    }loadedWeekRaw=await persist(loomWeekKey(team.id,week.startDate),JSON.stringify(next),loadedWeekRaw);week=next;}
   dirty=false;discardButton.hidden=true;if(active==='config')render();message('Guardado en este dispositivo.');void queuePublication();return true;
  }catch(e){discardButton.hidden=false;message(e.message||'No se pudo guardar. Tu captura se conserva en pantalla.',true);return false;}finally{lock(false);if(focus?.isConnected&&dialog.open)focus.focus({preventScroll:true});}}
- async function close(){if(busy)return false;if(!loadError&&!await save())return false;dialog.close();return true;}
+ async function close(){if(busy)return false;if(!loadError&&!await save()){if(!discardDialog.open)discardDialog.showModal();return false;}dialog.close();return true;}
  dialog.addEventListener('cancel',e=>{e.preventDefault();void close();});
  async function selectWeek(selected){
   if(!week||busy)return;
