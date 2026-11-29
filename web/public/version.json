@@ -1,6 +1,6 @@
 {
-  "version": "0.5.22",
+  "version": "0.5.23",
   "protocol": 1,
   "updated": "2026-11-28",
-  "notes": "El dashboard de Telares muestra por día la meta, producción y eficiencia de cada operador en cada telar."
+  "notes": "Las barras semanales muestran el porcentaje diario y las fotos de operadores se comparten entre supervisores con almacenamiento limitado."
 }
