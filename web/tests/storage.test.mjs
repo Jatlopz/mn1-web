@@ -9,6 +9,7 @@ import {
   WORKSPACE_KEYS,
   coverKeyForProfile,
   createBrowserVault,
+  compactLegacyProductionHistory,
   imageKeyForProfile,
   validateVaultWrite,
 } from '../public/storage.js';
@@ -116,6 +117,45 @@ test('MemoryVault guarda, sobrescribe, borra y aplica los mismos límites', asyn
   assert.equal(await vault.remove('clave-1'), false);
   assert.equal(await vault.get('clave-1'), null);
   await assert.rejects(vault.get('../fuera'), (error) => error.code === 'invalid_key');
+});
+
+test('la reparación libera claves históricas antiguas sin borrar el reporte vigente', async () => {
+  const vault = new MemoryVault();
+  const client = new VaultClient(vault);
+  const currentKey = 'mn1.production.indestructibles';
+  const current = {
+    version: 1,
+    teamId: 'indestructibles',
+    date: '2026-11-29',
+    history: [],
+    updatedAt: '2026-11-29T12:00:00.000Z',
+  };
+  await client.putText(currentKey, JSON.stringify(current));
+  for (let index = 0; index < 120; index += 1) {
+    const day = String((index % 28) + 1).padStart(2, '0');
+    await client.putText(`mn1.production.history.${String(index).padStart(32, '0')}`, JSON.stringify({
+      ...current,
+      date: `2026-10-${day}`,
+      updatedAt: new Date(Date.UTC(2026, 9, 1, 0, index)).toISOString(),
+    }));
+  }
+  for (let index = 0; index < 7; index += 1) {
+    await client.putText(`unrelated.${index}`, 'preservar');
+  }
+  await assert.rejects(
+    client.putText('mn1.l.indestructibles.2026-11-23', '{}'),
+    (error) => error.code === 'too_many_keys',
+  );
+
+  const result = await compactLegacyProductionHistory(client);
+
+  assert.equal(result.removed, 120);
+  assert.equal((await client.listKeys('mn1.production.history.')).length, 0);
+  assert.equal((await client.listKeys('unrelated.')).length, 7);
+  const repaired = JSON.parse(await client.getText(currentKey));
+  assert.equal(repaired.date, current.date);
+  assert.equal(repaired.history.length, 12);
+  await client.putText('mn1.l.indestructibles.2026-11-23', '{}');
 });
 
 test('VaultClient expone texto y JSON sin fingir lectura', async () => {

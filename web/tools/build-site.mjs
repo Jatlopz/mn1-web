@@ -65,8 +65,15 @@ const COMPAT_0524 = Object.freeze([
   'production-studio.767c0883a1bdd866.js',
   'team-tool-library.79eed6bb344d14b0.js',
 ]);
-export const COMPAT_ASSETS = Object.freeze([...COMPAT_0523,...COMPAT_0524]);
+const COMPAT_0525 = Object.freeze([
+  'app.100d8fc20d1333f8.js',
+  'cloud-workspace.cc0e3613e54cab89.js',
+  'looms-studio.83e56ab1297196e9.js',
+  'production-settings.68033d26e922e43c.js',
+]);
+export const COMPAT_ASSETS = Object.freeze([...COMPAT_0523,...COMPAT_0524,...COMPAT_0525]);
 const COMPAT_0524_SET = new Set(COMPAT_0524);
+const COMPAT_0525_SET = new Set(COMPAT_0525);
 const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 // Metadatos aprobados en docs/STARTER-IMAGES.json. Se fijan aquí para que el empaquetado
 // no dependa de un JSON móvil y sólo pueda publicar estas dos imágenes.
@@ -284,7 +291,9 @@ export async function buildSite(source, destination) {
   output['index.html'] = html;
   output[cssName] = css;
   for (const name of COMPAT_ASSETS) {
-    const release = COMPAT_0524_SET.has(name) ? '0.5.24' : '0.5.23';
+    const release = COMPAT_0525_SET.has(name)
+      ? '0.5.25'
+      : COMPAT_0524_SET.has(name) ? '0.5.24' : '0.5.23';
     const content = await readFile(new URL(`../compat-assets/${release}/${name}`, import.meta.url));
     const expected = name.match(/\.([a-f0-9]{16})\.(?:js|css)$/)?.[1];
     if (!expected || shortHash(content) !== expected) throw Error('Invalid compatibility asset: ' + name);
