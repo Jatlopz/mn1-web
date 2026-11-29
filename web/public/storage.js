@@ -515,6 +515,30 @@ function historySnapshot(value) {
   return snapshot;
 }
 
+function productionArchive(teamId, entries) {
+  return { version: 1, kind: 'production-history-archive', teamId, entries };
+}
+
+function packProductionArchive(teamId, snapshots) {
+  const chunks = [];
+  let current = [];
+  for (const snapshot of snapshots) {
+    const candidate = [...current, snapshot];
+    if (utf8ByteLength(JSON.stringify(productionArchive(teamId, candidate))) <= VAULT_LIMITS.VALUE_MAX_BYTES) {
+      current = candidate;
+      continue;
+    }
+    if (current.length === 0) return null;
+    chunks.push(current);
+    current = [snapshot];
+    if (utf8ByteLength(JSON.stringify(productionArchive(teamId, current))) > VAULT_LIMITS.VALUE_MAX_BYTES) {
+      return null;
+    }
+  }
+  if (current.length > 0) chunks.push(current);
+  return chunks;
+}
+
 /**
  * Migra los respaldos antiguos que usaban una clave por reporte al historial
  * acotado del borrador vigente. Sólo elimina una clave después de reescribir
@@ -536,19 +560,26 @@ export async function compactLegacyProductionHistory(storage) {
   const groups = new Map();
   let preserved = 0;
   for (const key of keys) {
-    let snapshot = null;
+    let snapshots = null;
     try {
-      snapshot = historySnapshot(JSON.parse(await storage.getText(key)));
+      const value = JSON.parse(await storage.getText(key));
+      snapshots = value?.kind === 'production-history-archive' && Array.isArray(value.entries)
+        ? value.entries.map(historySnapshot).filter(Boolean)
+        : [historySnapshot(value)].filter(Boolean);
+      if (!snapshots.length || snapshots.some(snapshot => snapshot.teamId !== snapshots[0].teamId)) {
+        snapshots = null;
+      }
     } catch {
       // No se borra una entrada que no se pudo interpretar.
     }
-    if (!snapshot) {
+    if (!snapshots) {
       preserved += 1;
       continue;
     }
-    const group = groups.get(snapshot.teamId) ?? [];
-    group.push({ key, snapshot });
-    groups.set(snapshot.teamId, group);
+    const teamId = snapshots[0].teamId;
+    const group = groups.get(teamId) ?? [];
+    group.push({ key, snapshots });
+    groups.set(teamId, group);
   }
 
   let removed = 0;
@@ -573,7 +604,8 @@ export async function compactLegacyProductionHistory(storage) {
     const existing = Array.isArray(draft.history)
       ? draft.history.map(historySnapshot).filter(Boolean)
       : [];
-    const merged = [...existing, ...entries.map(entry => entry.snapshot)]
+    const archiveSnapshots = entries.flatMap(entry => entry.snapshots);
+    const merged = [...existing, ...archiveSnapshots]
       .sort((left, right) => historyTimestamp(left) - historyTimestamp(right));
     const unique = [];
     const seen = new Set();
@@ -585,9 +617,18 @@ export async function compactLegacyProductionHistory(storage) {
     }
     const repaired = { ...draft, history: unique.slice(-PRODUCTION_HISTORY_LIMIT) };
     await storage.putText(draftKey, JSON.stringify(repaired));
-    for (const entry of entries) {
+    const archiveChunks = packProductionArchive(teamId, unique);
+    if (!archiveChunks || archiveChunks.length > entries.length) {
+      preserved += entries.length;
+      continue;
+    }
+    for (let index = 0; index < archiveChunks.length; index += 1) {
+      await storage.putText(entries[index].key, JSON.stringify(productionArchive(teamId, archiveChunks[index])));
+    }
+    for (const entry of entries.slice(archiveChunks.length)) {
       if (await storage.removeText(entry.key)) removed += 1;
     }
+    preserved += archiveChunks.length;
   }
   return { supported: true, removed, preserved };
 }

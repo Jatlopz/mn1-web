@@ -149,8 +149,10 @@ test('la reparación libera claves históricas antiguas sin borrar el reporte vi
 
   const result = await compactLegacyProductionHistory(client);
 
-  assert.equal(result.removed, 120);
-  assert.equal((await client.listKeys('mn1.production.history.')).length, 0);
+  assert.equal(result.removed, 119);
+  const archiveKeys = await client.listKeys('mn1.production.history.');
+  assert.equal(archiveKeys.length, 1);
+  assert.equal(JSON.parse(await client.getText(archiveKeys[0])).entries.length, 120);
   assert.equal((await client.listKeys('unrelated.')).length, 7);
   const repaired = JSON.parse(await client.getText(currentKey));
   assert.equal(repaired.date, current.date);
