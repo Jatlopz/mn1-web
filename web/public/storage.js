@@ -151,6 +151,10 @@ export class MemoryVault {
     return this.values.delete(key);
   }
 
+  async keys() {
+    return [...this.values.keys()];
+  }
+
   totalBytes() {
     let total = 0;
     for (const value of this.values.values()) total += utf8ByteLength(value);
@@ -291,6 +295,26 @@ export class IndexedDbVaultAdapter {
       };
       request.onerror = () => reject(
         new VaultError('indexeddb_error', 'No se pudo leer IndexedDB.', request.error),
+      );
+    });
+  }
+
+  async keys() {
+    const db = await this._open();
+    return new Promise((resolve, reject) => {
+      let tx;
+      try {
+        tx = db.transaction(this.storeName, 'readonly');
+      } catch (error) {
+        reject(new VaultError('indexeddb_error', 'No se pudieron revisar las claves de IndexedDB.', error));
+        return;
+      }
+      const request = tx.objectStore(this.storeName).getAllKeys();
+      request.onsuccess = () => resolve(
+        request.result.filter(key => typeof key === 'string' && isValidVaultKey(key)),
+      );
+      request.onerror = () => reject(
+        new VaultError('indexeddb_error', 'No se pudieron revisar las claves de IndexedDB.', request.error),
       );
     });
   }
@@ -446,6 +470,17 @@ export class VaultClient {
     return this.adapter.remove(key);
   }
 
+  async listKeys(prefix = '') {
+    if (typeof prefix !== 'string' || (prefix && !isValidVaultKey(prefix))) {
+      throw new VaultError('invalid_key', 'Prefijo de clave no válido.');
+    }
+    if (typeof this.adapter.keys !== 'function') {
+      throw new VaultError('list_unavailable', 'Esta versión de la app no permite revisar sus claves locales.');
+    }
+    const keys = await this.adapter.keys();
+    return keys.filter(key => key.startsWith(prefix)).sort();
+  }
+
   async getJson(key) {
     const raw = await this.getText(key);
     if (raw === null) return { ok: true, value: null };
@@ -461,4 +496,98 @@ export class VaultClient {
     await this.putText(key, json);
     return json;
   }
+}
+
+const LEGACY_PRODUCTION_HISTORY_PREFIX = 'mn1.production.history.';
+const PRODUCTION_HISTORY_LIMIT = 12;
+const SAFE_TEAM_ID = /^[A-Za-z0-9][A-Za-z0-9_-]{0,47}$/;
+
+function historyTimestamp(value) {
+  const parsed = Date.parse(value?.updatedAt ?? value?.date ?? '');
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+function historySnapshot(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  if (!SAFE_TEAM_ID.test(String(value.teamId ?? ''))) return null;
+  const snapshot = JSON.parse(JSON.stringify(value));
+  delete snapshot.history;
+  return snapshot;
+}
+
+/**
+ * Migra los respaldos antiguos que usaban una clave por reporte al historial
+ * acotado del borrador vigente. Sólo elimina una clave después de reescribir
+ * correctamente su borrador; entradas inválidas o huérfanas se conservan.
+ */
+export async function compactLegacyProductionHistory(storage) {
+  if (!storage || typeof storage.listKeys !== 'function') {
+    return { supported: false, removed: 0, preserved: 0 };
+  }
+  let keys;
+  try {
+    keys = await storage.listKeys(LEGACY_PRODUCTION_HISTORY_PREFIX);
+  } catch (error) {
+    if (error?.code === 'list_unavailable') {
+      return { supported: false, removed: 0, preserved: 0 };
+    }
+    throw error;
+  }
+  const groups = new Map();
+  let preserved = 0;
+  for (const key of keys) {
+    let snapshot = null;
+    try {
+      snapshot = historySnapshot(JSON.parse(await storage.getText(key)));
+    } catch {
+      // No se borra una entrada que no se pudo interpretar.
+    }
+    if (!snapshot) {
+      preserved += 1;
+      continue;
+    }
+    const group = groups.get(snapshot.teamId) ?? [];
+    group.push({ key, snapshot });
+    groups.set(snapshot.teamId, group);
+  }
+
+  let removed = 0;
+  for (const [teamId, entries] of groups) {
+    const draftKey = `mn1.production.${teamId}`;
+    const raw = await storage.getText(draftKey);
+    if (raw === null) {
+      preserved += entries.length;
+      continue;
+    }
+    let draft;
+    try {
+      draft = JSON.parse(raw);
+    } catch {
+      preserved += entries.length;
+      continue;
+    }
+    if (!draft || typeof draft !== 'object' || Array.isArray(draft)) {
+      preserved += entries.length;
+      continue;
+    }
+    const existing = Array.isArray(draft.history)
+      ? draft.history.map(historySnapshot).filter(Boolean)
+      : [];
+    const merged = [...existing, ...entries.map(entry => entry.snapshot)]
+      .sort((left, right) => historyTimestamp(left) - historyTimestamp(right));
+    const unique = [];
+    const seen = new Set();
+    for (const snapshot of merged) {
+      const fingerprint = JSON.stringify(snapshot);
+      if (seen.has(fingerprint)) continue;
+      seen.add(fingerprint);
+      unique.push(snapshot);
+    }
+    const repaired = { ...draft, history: unique.slice(-PRODUCTION_HISTORY_LIMIT) };
+    await storage.putText(draftKey, JSON.stringify(repaired));
+    for (const entry of entries) {
+      if (await storage.removeText(entry.key)) removed += 1;
+    }
+  }
+  return { supported: true, removed, preserved };
 }

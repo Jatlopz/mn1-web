@@ -80,6 +80,7 @@ import {
   VaultClient,
   WORKSPACE_KEYS,
   coverKeyForProfile,
+  compactLegacyProductionHistory,
   createBrowserVault,
   imageKeyForProfile,
 } from './storage.js';
@@ -1960,6 +1961,14 @@ async function initBrowserWorkspace(dom, app) {
     reason: vault.reason,
   });
   app.persistent = vault.persistent;
+  try {
+    const repair = await compactLegacyProductionHistory(app.storage);
+    if (repair.removed > 0) {
+      showStatus(dom, `Se recuperó espacio local y se conservaron los últimos reportes (${repair.removed} respaldos compactados).`, 'success');
+    }
+  } catch {
+    // La carga continúa: nunca se bloquea el workspace por una limpieza auxiliar.
+  }
   const loaded = await readWorkspaceFromStorage(app);
   let state = loaded.state;
   let shouldPersist = false;
