@@ -1,6 +1,6 @@
 {
-  "version": "0.5.24",
+  "version": "0.5.25",
   "protocol": 1,
   "updated": "2026-11-29",
-  "notes": "Los reportes conservan un historial limitado dentro de su misma clave para no agotar el almacén local; se mantienen las fotos compartidas y los porcentajes diarios."
+  "notes": "Telares permite salir de una edición que no pudo guardarse y ofrece acceso directo a la cuenta administradora; conserva la corrección del límite local."
 }

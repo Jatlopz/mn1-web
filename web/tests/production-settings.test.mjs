@@ -18,6 +18,7 @@ test('una publicación se aplica en otro equipo, conserva capturas y solo envía
   await publishProductionSettings(owner,api,'sacos','origin',0);
   const recipient=productionSettingsStorage(other,{read:async()=>({item,canPublish:false})});
   await recipient.prepare('sacos','second');
+  assert.equal(recipient.canPublishSettings,false);
   const localRow=createLaminationDraft();localRow.rows[0].reportedPounds='90';
   await other.putText(laminationKey('second'),JSON.stringify(localRow));
   const view=JSON.parse(await recipient.getText(laminationKey('second')));
@@ -25,7 +26,7 @@ test('una publicación se aplica en otro equipo, conserva capturas y solo envía
   view.rows[0].reportedPounds='99';await recipient.putText(laminationKey('second'),JSON.stringify(view));
   assert.equal(JSON.parse(await other.getText(laminationKey('second'))).settings.normal,'17');
   view.settings.normal='30';await assert.rejects(recipient.putText(laminationKey('second'),JSON.stringify(view)),/administración/);
-  const editor=productionSettingsStorage(owner,api);await editor.prepare('sacos','origin');
+  const editor=productionSettingsStorage(owner,api);await editor.prepare('sacos','origin');assert.equal(editor.canPublishSettings,true);
   source.rows[0].reportedPounds='9000';await editor.putText(laminationKey('origin'),JSON.stringify(source));assert.equal(writes,1);
   source.settings.normal='25';await editor.putText(laminationKey('origin'),JSON.stringify(source));assert.equal(writes,2);
   await recipient.prepare('sacos','second');assert.equal(JSON.parse(await recipient.getText(laminationKey('second'))).settings.normal,'25');

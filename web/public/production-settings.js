@@ -54,6 +54,7 @@ export function productionSettingsStorage(local,api){
   return {
     get persistent(){return local.persistent;},
     get receivesSettings(){return reader;},
+    get canPublishSettings(){return origin();},
     message,
     async prepare(nextPlant,nextTeam){
       await queue;

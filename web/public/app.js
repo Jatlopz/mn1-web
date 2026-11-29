@@ -4761,7 +4761,7 @@ async function boot() {
   const laminationStorage=productionSettingsStorage(app.storage,productionSettingsApi);
   app.productionStudio=createProductionStudio(()=>({storage:productionStorage,onClose:()=>{app.teamToolsOpen=true;renderAll(dom,app,{syncFields:false});dom.teamToolsHome?.focus();},onShare:(report,catalog)=>exportProduction(report,catalog),onDownload:app.mode==='native'?null:(report,catalog)=>exportProduction(report,catalog,true),onPrepareImages:(report,catalog)=>createProductionImages(report,catalog),messageForReport:productionShareMessage,onShareImages:shareProductionImages,onDownloadImages:downloadProductionImages}));
   document.getElementById('open-production').addEventListener('click',()=>launchTeamTool(dom,app,'production'));
-  app.loomsStudio=createLoomStudio(()=>({storage:loomStorage,sharing:app.cloud?.loomSharing,photos:loomPhotos,openSupervisorLogin:()=>app.cloud?.openSupervisorLogin(),canConfigure:()=>app.cloud?.canConfigureLooms()===true,getRoster:plantId=>app.cloud.readLoomRoster(plantId),getRegistry:plantId=>app.cloud.readRegistry(plantId)}));
+  app.loomsStudio=createLoomStudio(()=>({storage:loomStorage,sharing:app.cloud?.loomSharing,photos:loomPhotos,openSupervisorLogin:()=>app.cloud?.openSupervisorLogin(),openAdminLogin:()=>app.cloud?.openAdmin(),canConfigure:()=>app.cloud?.canConfigureLooms()===true,getRoster:plantId=>app.cloud.readLoomRoster(plantId),getRegistry:plantId=>app.cloud.readRegistry(plantId)}));
   document.getElementById('open-looms').addEventListener('click',()=>launchTeamTool(dom,app,'looms'));
   app.laminationStudio=createLaminationStudio(()=>({storage:laminationStorage}));
   document.getElementById('open-lamination').addEventListener('click',()=>launchTeamTool(dom,app,'lamination'));
