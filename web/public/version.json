@@ -1,6 +1,6 @@
 {
-  "version": "0.5.27",
+  "version": "0.5.28",
   "protocol": 1,
   "updated": "2026-11-29",
-  "notes": "Telares permite salir de una edición que no pudo guardarse y ofrece acceso directo a la cuenta administradora; conserva la corrección del límite local."
+  "notes": "Telares permite importar metas semanales desde Excel, revisarlas antes de aplicarlas y conservar la edición manual."
 }

@@ -9,9 +9,9 @@ async function readPublic(name) {
   return readFile(new URL(name, publicUrl), 'utf8');
 }
 
-test('version.json es visible, parseable, 0.5.27 y usa el contrato v1', async () => {
+test('version.json es visible, parseable, 0.5.28 y usa el contrato v1', async () => {
   const version = JSON.parse(await readPublic('version.json'));
-  assert.equal(version.version, '0.5.27');
+  assert.equal(version.version, '0.5.28');
   assert.match(version.version, /^\d+\.\d+\.\d+$/);
   assert.equal(version.protocol, 1);
   assert.equal(version.updated, '2026-11-29');
@@ -145,11 +145,25 @@ test('no se referencia file:// y sólo se empaquetan dependencias justificadas',
   ]);
   assert.doesNotMatch(`${html}\n${app}\n${bridge}\n${storage}`, /file:\/\//);
   const packageJson = JSON.parse(pkg);
-  assert.equal(packageJson.version, '0.5.27');
+  assert.equal(packageJson.version, '0.5.28');
   assert.equal(packageJson.type, 'module');
-  assert.deepEqual(packageJson.dependencies, {'@insforge/sdk':'1.5.2'});
+  assert.deepEqual(packageJson.dependencies, {'@insforge/sdk':'1.5.2',xlsx:'https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz'});
   assert.deepEqual(packageJson.devDependencies, {esbuild:'0.28.2'});
   assert.equal(packageJson.scripts.test, 'node --test tests/*.test.mjs');
+});
+
+test('Telares permite revisar y aplicar metas desde Excel sin quitar la edición manual', async () => {
+  const [studio, importer] = await Promise.all([
+    readPublic('looms-studio.js'),
+    readPublic('loom-target-import.js'),
+  ]);
+  assert.match(studio, /Carga masiva de metas/);
+  assert.match(studio, /Seleccionar Excel/);
+  assert.match(studio, /Vista previa/);
+  assert.match(studio, /Aplicar metas/);
+  assert.match(studio, /Guardar cambios/);
+  assert.match(importer, /MAX_FILE_BYTES=2\*1024\*1024/);
+  assert.match(importer, /Telar y Meta 100%/);
 });
 
 test('Telares permite salir tras un fallo de guardado y abrir el acceso administrador', async () => {

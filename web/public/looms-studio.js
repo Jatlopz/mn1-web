@@ -1,6 +1,7 @@
 import {isoWeekInfo} from './iso-calendar.js';
 import {normalizeRegistry} from './registry-model.js';
 import {createLoomPhotoRepository} from './loom-photos.js';
+import {readLoomTargetsFile} from './loom-target-import.js';
 import {loomDashboardPayload,sharedLoomView,loomAssignment,provisionSacosLooms,loomNumberFromName,weeklyTarget,applyLoomRoster,createLoomConfig,normalizeLoomConfig,loomConfigKey,loomWeekKey,createLoomWeek,normalizeLoomWeek,loomDays,loomText,loomNumber,loomMetric,loomDashboard,loomDailyBreakdown,saveLoomShift,isLoomPhoto} from './looms-model.js';
 
 /** Decode only user-selected raster files; save a small, metadata-free JPEG thumbnail. */
@@ -33,7 +34,7 @@ export function createLoomStudio(getServices,{root=document,now=()=>new Date()}=
  const discardButton=btn('Cerrar sin guardar',()=>{if(!discardDialog.open)discardDialog.showModal();});discardButton.hidden=true;
  const saveButton=btn('Guardar cambios',save,'button button-primary'),footer=el('footer','looms-footer');footer.append(el('small','','Metros · Meta base de 12 horas · Captura compartida por planta'),discardButton,saveButton);
  dialog.append(header,toolbar,tabs,status,content,footer);root.body.append(dialog);
- let team=null,config=null,week=null,date='',assignmentDate='',dashboardDate='',active='dashboard',dirty=false,busy=false,formRows=[],personFilter='',dashboardShift='',loadError=false,loadedConfigRaw=null,loadedWeekRaw=null;
+ let team=null,config=null,week=null,date='',assignmentDate='',dashboardDate='',active='dashboard',dirty=false,busy=false,formRows=[],personFilter='',dashboardShift='',loadError=false,loadedConfigRaw=null,loadedWeekRaw=null,targetImport=null;
  let shared=null,network=Promise.resolve(),autoTimer;
  const shareStatus=el('p','hint');
  shareStatus.setAttribute('role','status');status.after(shareStatus);
@@ -306,6 +307,16 @@ export function createLoomStudio(getServices,{root=document,now=()=>new Date()}=
   }
   titleFor('Metas de la semana');
   content.append(el('p','hint','Define los metros por telar para 12 horas. La meta se usa en ambos turnos durante esta semana. Las capturas ya guardadas conservan la meta con la que se calcularon.'));
+  const importer=el('section','loom-target-import'),fileInput=el('input');fileInput.type='file';fileInput.accept='.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';fileInput.hidden=true;fileInput.setAttribute('aria-label','Seleccionar Excel con metas semanales');
+  importer.append(el('h4','','Carga masiva de metas'),el('p','hint','Usa un archivo .xlsx de hasta 2 MB con las columnas Telar y Meta 100%. Primero podrás revisar los valores; las metas que no aparezcan conservarán su valor actual.'),btn('Seleccionar Excel',()=>fileInput.click()),fileInput);
+  fileInput.addEventListener('change',async()=>{const file=fileInput.files?.[0];if(!file||busy)return;lock(true);try{targetImport=await readLoomTargetsFile(file,config.machines);render();message(`${targetImport.items.length} metas leídas de ${targetImport.sheetName}. Revisa la vista previa antes de aplicarlas.`);}catch(error){targetImport=null;message(error.message||'No se pudo leer el Excel.',true);}finally{fileInput.value='';lock(false);}});
+  if(targetImport){
+   const preview=el('div','loom-target-preview');preview.append(el('h5','',`Vista previa · ${targetImport.sheetName}`));
+   const scroll=el('div','looms-table-scroll'),table=el('table','looms-table'),head=el('thead'),headRow=el('tr');for(const label of ['Telar','Meta actual','Meta nueva'])headRow.append(el('th','',label));head.append(headRow);const body=el('tbody');
+   for(const item of targetImport.items){const machine=config.machines.find(entry=>entry.id===item.machineId),row=el('tr');row.append(el('td','',item.machineName),el('td','',weeklyTarget(week,machine)||'Sin definir'),el('td','',`${item.target} m`));body.append(row);}table.append(head,body);scroll.append(table);preview.append(scroll);
+   const actions=el('div','loom-target-actions');actions.append(btn('Cancelar',()=>{targetImport=null;render();}),btn('Aplicar metas',()=>{for(const item of targetImport.items)week.targets[item.machineId]=item.target;const count=targetImport.items.length;targetImport=null;changed();render();message(`${count} metas aplicadas a esta semana. Pulsa Guardar cambios para compartirlas.`);},'button button-primary'));preview.append(actions);importer.append(preview);
+  }
+  content.append(importer);
   const list=el('div','looms-week-goals');content.append(list);
   for(const bench of benchGroups()){
    const group=el('section');group.append(el('h4','',bench.name));list.append(group);
@@ -452,6 +463,7 @@ export function createLoomStudio(getServices,{root=document,now=()=>new Date()}=
  }
  weekDate.addEventListener('change',()=>void selectWeek(weekDate.value));
   async function loadWeek(selected){lock(true);try{const info=isoWeekInfo(selected),raw=await getServices().storage.getText(loomWeekKey(team.id,selected));let next=raw?normalizeLoomWeek(JSON.parse(raw),selected):createLoomWeek(selected);let published=null,pendingConflict=false,recoverRevision=0;
+  targetImport=null;
   if(getServices().sharing){
     try{published=await getServices().sharing.read(team.plantId,info.startDate);}catch{/* Offline captures stay available. */}
     if(published?.item){
@@ -465,7 +477,7 @@ export function createLoomStudio(getServices,{root=document,now=()=>new Date()}=
     }
   }
   for(const m of config.machines){if(!Object.hasOwn(next.targets,m.id)&&weeklyTarget(next,m))next.targets[m.id]=weeklyTarget(next,m);}week=next;loadedWeekRaw=raw;shared=getServices().sharing?sharingState():null;if(shared){shared.pendingConflict=pendingConflict;if(recoverRevision){shared.revision=recoverRevision;await writeShareState(shared,getServices().storage,{revision:recoverRevision,pending:true});}}shareStatus.textContent='';assignmentDate='';dashboardDate='';date=info.date;dirty=false;loadError=false;render();message(['Semana '+info.week,getServices().storage.message?.()].filter(Boolean).join(' · '));void refreshShared(shared,published,false,true);}catch{loadError=true;message('No se pudo leer la semana. El original no se reemplazará. Cierra y vuelve a intentar.',true);}finally{lock(false);}}
- async function open(value){if(dialog.open||busy)return false;team={...value};shared=null;shareStatus.textContent='';config=null;week=null;loadError=false;dirty=false;controlLocks=new WeakMap();for(const c of dialog.querySelectorAll('button,input,select,textarea'))c.disabled=false;discardButton.hidden=true;active='dashboard';personFilter='';dashboardShift='';subtitle.textContent=team.name+' · Metros · TA / TC';content.replaceChildren();dialog.showModal();lock(true);message('Cargando Telares…');try{await getServices().storage.prepare?.(team.plantId,team.id);const raw=await getServices().storage.getText(loomConfigKey(team.id));config=raw?normalizeLoomConfig(JSON.parse(raw)):createLoomConfig();if(team.plantId==='sacos')config=provisionSacosLooms(config);loadedConfigRaw=raw;}catch{loadError=true;message('No se pudo leer la configuración. No se modificó ningún dato.',true);lock(false);return false;}let rosterMessage='';
+ async function open(value){if(dialog.open||busy)return false;team={...value};shared=null;shareStatus.textContent='';config=null;week=null;targetImport=null;loadError=false;dirty=false;controlLocks=new WeakMap();for(const c of dialog.querySelectorAll('button,input,select,textarea'))c.disabled=false;discardButton.hidden=true;active='dashboard';personFilter='';dashboardShift='';subtitle.textContent=team.name+' · Metros · TA / TC';content.replaceChildren();dialog.showModal();lock(true);message('Cargando Telares…');try{await getServices().storage.prepare?.(team.plantId,team.id);const raw=await getServices().storage.getText(loomConfigKey(team.id));config=raw?normalizeLoomConfig(JSON.parse(raw)):createLoomConfig();if(team.plantId==='sacos')config=provisionSacosLooms(config);loadedConfigRaw=raw;}catch{loadError=true;message('No se pudo leer la configuración. No se modificó ningún dato.',true);lock(false);return false;}let rosterMessage='';
   try{
    const workers=await getServices().getRoster?.(team.plantId);
    if(workers)config=applyLoomRoster(config,workers);
