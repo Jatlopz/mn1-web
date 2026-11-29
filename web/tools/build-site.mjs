@@ -18,7 +18,7 @@ const THEME_TEXTURES = Object.freeze([
 ]);
 // Entry points todavía referenciados por instalaciones que conservaron el HTML de
 // la publicación anterior. Se publican con su contenido original y hash válido.
-export const COMPAT_ASSETS = Object.freeze([
+const COMPAT_0523 = Object.freeze([
   'app.594db2dba0e3e28e.js',
   'bridge.92ca74bf0a6a638f.js',
   'cloud-client.231cbe08af71266e.js',
@@ -56,6 +56,17 @@ export const COMPAT_ASSETS = Object.freeze([
   'themes.057c3281d3f250cb.js',
   'voice.c5f45f4fbd998063.js',
 ]);
+const COMPAT_0524 = Object.freeze([
+  'app.205b4e1e158dcda2.js',
+  'cloud-workspace.1cb65c35653993c4.js',
+  'production-model.71d98738b3bea55f.js',
+  'production-pdf.144e82b600bb5fa8.js',
+  'production-settings.0252eb2b52c242d8.js',
+  'production-studio.767c0883a1bdd866.js',
+  'team-tool-library.79eed6bb344d14b0.js',
+]);
+export const COMPAT_ASSETS = Object.freeze([...COMPAT_0523,...COMPAT_0524]);
+const COMPAT_0524_SET = new Set(COMPAT_0524);
 const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 // Metadatos aprobados en docs/STARTER-IMAGES.json. Se fijan aquí para que el empaquetado
 // no dependa de un JSON móvil y sólo pueda publicar estas dos imágenes.
@@ -273,7 +284,8 @@ export async function buildSite(source, destination) {
   output['index.html'] = html;
   output[cssName] = css;
   for (const name of COMPAT_ASSETS) {
-    const content = await readFile(new URL(`../compat-assets/0.5.23/${name}`, import.meta.url));
+    const release = COMPAT_0524_SET.has(name) ? '0.5.24' : '0.5.23';
+    const content = await readFile(new URL(`../compat-assets/${release}/${name}`, import.meta.url));
     const expected = name.match(/\.([a-f0-9]{16})\.(?:js|css)$/)?.[1];
     if (!expected || shortHash(content) !== expected) throw Error('Invalid compatibility asset: ' + name);
     if (output[name] && !Buffer.from(output[name]).equals(content)) throw Error('Compatibility asset collision: ' + name);

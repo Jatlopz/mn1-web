@@ -9,9 +9,9 @@ async function readPublic(name) {
   return readFile(new URL(name, publicUrl), 'utf8');
 }
 
-test('version.json es visible, parseable, 0.5.24 y usa el contrato v1', async () => {
+test('version.json es visible, parseable, 0.5.25 y usa el contrato v1', async () => {
   const version = JSON.parse(await readPublic('version.json'));
-  assert.equal(version.version, '0.5.24');
+  assert.equal(version.version, '0.5.25');
   assert.match(version.version, /^\d+\.\d+\.\d+$/);
   assert.equal(version.protocol, 1);
   assert.equal(version.updated, '2026-11-29');
@@ -145,11 +145,24 @@ test('no se referencia file:// y sólo se empaquetan dependencias justificadas',
   ]);
   assert.doesNotMatch(`${html}\n${app}\n${bridge}\n${storage}`, /file:\/\//);
   const packageJson = JSON.parse(pkg);
-  assert.equal(packageJson.version, '0.5.24');
+  assert.equal(packageJson.version, '0.5.25');
   assert.equal(packageJson.type, 'module');
   assert.deepEqual(packageJson.dependencies, {'@insforge/sdk':'1.5.2'});
   assert.deepEqual(packageJson.devDependencies, {esbuild:'0.28.2'});
   assert.equal(packageJson.scripts.test, 'node --test tests/*.test.mjs');
+});
+
+test('Telares permite salir tras un fallo de guardado y abrir el acceso administrador', async () => {
+  const [studio, app, workspace] = await Promise.all([
+    readPublic('looms-studio.js'),
+    readPublic('app.js'),
+    readPublic('cloud-workspace.js'),
+  ]);
+  assert.match(studio, /if\(!discardDialog\.open\)discardDialog\.showModal\(\)/);
+  assert.match(studio, /Entrar como administrador/);
+  assert.match(studio, /openAdminLogin/);
+  assert.match(app, /openAdminLogin:\(\)=>app\.cloud\?\.openAdmin\(\)/);
+  assert.match(workspace, /openAdmin,/);
 });
 
 test('los tests cubren puente, perfiles, voz, almacén, renderer y app', async () => {
