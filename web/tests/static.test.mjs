@@ -9,12 +9,12 @@ async function readPublic(name) {
   return readFile(new URL(name, publicUrl), 'utf8');
 }
 
-test('version.json es visible, parseable, 0.5.23 y usa el contrato v1', async () => {
+test('version.json es visible, parseable, 0.5.24 y usa el contrato v1', async () => {
   const version = JSON.parse(await readPublic('version.json'));
-  assert.equal(version.version, '0.5.23');
+  assert.equal(version.version, '0.5.24');
   assert.match(version.version, /^\d+\.\d+\.\d+$/);
   assert.equal(version.protocol, 1);
-  assert.equal(version.updated, '2026-11-28');
+  assert.equal(version.updated, '2026-11-29');
 });
 
 test('index.html carga sólo assets locales versionados y declara CSP', async () => {
@@ -145,7 +145,7 @@ test('no se referencia file:// y sólo se empaquetan dependencias justificadas',
   ]);
   assert.doesNotMatch(`${html}\n${app}\n${bridge}\n${storage}`, /file:\/\//);
   const packageJson = JSON.parse(pkg);
-  assert.equal(packageJson.version, '0.5.23');
+  assert.equal(packageJson.version, '0.5.24');
   assert.equal(packageJson.type, 'module');
   assert.deepEqual(packageJson.dependencies, {'@insforge/sdk':'1.5.2'});
   assert.deepEqual(packageJson.devDependencies, {esbuild:'0.28.2'});

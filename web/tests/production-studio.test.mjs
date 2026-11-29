@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {defaultCatalog,normalizeCatalog} from '../public/plant-catalog.js';
-import {createProductionReport,productionDraftKey} from '../public/production-model.js';
+import {createProductionReport,normalizeProductionReport,productionDraftKey} from '../public/production-model.js';
 import {openProductionData,reconcileProductionCatalog,productionPreviewRows,saveProductionDraft,productionOrderedRows,normalizeProductionOrder,productionChartRows,productionOrderKey,productionChartGroups,normalizeProductionDefaults,productionDefaultsFor,applyProductionDefaults,productionDefaultsKey,productionWasteBar} from '../public/production-studio.js';
 const context={teamId:'champions',teamName:'Equipo de prueba',plantId:'sacos',date:'2026-10-24'};
 
@@ -92,11 +92,20 @@ test('iniciar un nuevo turno respalda antes de reemplazar y no arrastra producci
  const {beginNextProductionReport}=await import('../public/production-studio.js');
  const old=createProductionReport(defaultCatalog('sacos'),context);old.rows.extrusion.target='100';old.rows.extrusion.actual='80';old.rows.extrusion.unit='lb';old.rows.extrusion.efficiencyComment='Paro';
  const before=JSON.stringify(old),data=new Map([[productionDraftKey(old.teamId),before]]),writes=[];
- const next=await beginNextProductionReport({putText:async(k,v)=>{writes.push(k);data.set(k,v);}},old,{...context,teamId:old.teamId,teamName:old.teamName,plantId:'sacos'},new Date('2026-10-25T19:00:00'));
- assert.match(writes[0],/^mn1\.production\.history\./);assert.equal(data.get(writes[0]),before);assert.equal(JSON.stringify(old),before);
+ const next=await beginNextProductionReport({putText:async(k,v)=>{if(!data.has(k))throw Error('El almacén admite un máximo de 128 claves.');writes.push(k);data.set(k,v);}},old,{...context,teamId:old.teamId,teamName:old.teamName,plantId:'sacos'},new Date('2026-10-25T19:00:00'));
+ assert.deepEqual(writes,[productionDraftKey(old.teamId)]);assert.equal(next.history.length,1);assert.equal(next.history[0].date,old.date);assert.equal(JSON.stringify(old),before);
  assert.equal(next.timingMode,'automatic');assert.equal(next.efficiencyShift,'TA');assert.equal(next.statusShift,'TC');assert.equal(next.date,'2026-10-25');
  assert.equal(next.rows.extrusion.target,'');assert.equal(next.rows.extrusion.actual,'');assert.equal(next.rows.extrusion.active,false);assert.equal(next.rows.extrusion.efficiencyComment,'');assert.equal(next.rows.extrusion.unit,'lb');
  await assert.rejects(beginNextProductionReport({putText:async()=>{throw Error('Sin espacio');}},old,context),/Sin espacio/);assert.equal(JSON.stringify(old),before);
+});
+
+test('reportes sucesivos reutilizan una sola clave y limitan el historial local',async()=>{
+ const {beginNextProductionReport}=await import('../public/production-studio.js');
+ let report=createProductionReport(defaultCatalog('sacos'),context);const key=productionDraftKey(report.teamId),data=new Map([[key,JSON.stringify(report)]]),writes=[];
+ const storage={putText:async(k,v)=>{if(k!==key)throw Error('El almacén admite un máximo de 128 claves.');writes.push(k);data.set(k,v);}};
+ for(let index=0;index<15;index++)report=await beginNextProductionReport(storage,report,context,new Date(2026,10,1+index,19));
+ assert.equal(new Set(writes).size,1);assert.equal(report.history.length,12);
+ assert.equal(normalizeProductionReport(JSON.parse(data.get(key)),defaultCatalog('sacos'),context).history.length,12);
 });
 
 test('productos recordados sugieren sin duplicar mayúsculas o espacios',async()=>{
