@@ -98,6 +98,11 @@ export const loomSharing = Object.freeze({
  }
 });
 
+export const loomPhotos = Object.freeze({
+ async read(plant){return unwrap(await api().database.rpc('st_loom_photos_read',{p_plant:plant}));},
+ async publish(plant,items){return unwrap(await api().database.rpc('st_loom_photos_publish',{p_plant:plant,p_items:items}));}
+});
+
 export const productionSettingsApi=Object.freeze({
   async read(plant){return unwrap(await api().database.rpc('st_production_settings_read',{p_plant:plant}));},
   async publish(plant,team,revision,settings){return unwrap(await api().database.rpc('st_production_settings_publish',{

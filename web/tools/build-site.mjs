@@ -5,7 +5,7 @@ import {fileURLToPath} from 'node:url';
 import {build as bundle} from 'esbuild';
 const INSFORGE_SDK_PATH=fileURLToPath(import.meta.resolve('@insforge/sdk'));
 
-const MODULES = ['production-settings.js','insforge-admin.js','theme-bootstrap.js','team-carousel.js','corporate-board.js','creator-info.js','idea-attachment.js','desktop-install.js','looms-model.js','looms-studio.js','lamination-model.js','lamination-studio.js','registry-model.js','registry-admin.js','staff-admin.js','iso-calendar.js','team-tool-library.js','plant-catalog.js','production-model.js','production-pdf.js','production-studio.js','themes.js','cloud-client.js','cloud-model.js','cloud-workspace.js','app.js','meeting-report.js','bridge.js','profiles.js','renderer.js','starter-templates.js','storage.js','voice.js'];
+const MODULES = ['production-settings.js','insforge-admin.js','theme-bootstrap.js','team-carousel.js','corporate-board.js','creator-info.js','idea-attachment.js','desktop-install.js','loom-photos.js','looms-model.js','looms-studio.js','lamination-model.js','lamination-studio.js','registry-model.js','registry-admin.js','staff-admin.js','iso-calendar.js','team-tool-library.js','plant-catalog.js','production-model.js','production-pdf.js','production-studio.js','themes.js','cloud-client.js','cloud-model.js','cloud-workspace.js','app.js','meeting-report.js','bridge.js','profiles.js','renderer.js','starter-templates.js','storage.js','voice.js'];
 const LOCAL_IMPORT = /from\s+(['"])\.\/([A-Za-z0-9_-]+\.js)\1/g;
 const MAX_STARTER_IMAGE_BYTES = 4 * 1024 * 1024;
 const THEME_TEXTURES = Object.freeze([
@@ -20,11 +20,41 @@ const THEME_TEXTURES = Object.freeze([
 // la publicación anterior. Se publican con su contenido original y hash válido.
 export const COMPAT_ASSETS = Object.freeze([
   'app.594db2dba0e3e28e.js',
+  'bridge.92ca74bf0a6a638f.js',
+  'cloud-client.231cbe08af71266e.js',
+  'cloud-model.7873bc983eea57ad.js',
   'cloud-workspace.ae30ff3f10b1b36a.js',
+  'corporate-board.1162a85fe26fd97b.js',
+  'creator-info.11b0d50880797f89.js',
+  'desktop-install.1c8d79aebd9ca98f.js',
+  'desktop-install.7e7c0e296f4f01dd.css',
+  'idea-attachment.1d2e391d015a1017.js',
   'insforge-admin.da29b7b59f332a1f.js',
+  'iso-calendar.52f5e7405ef404af.js',
+  'lamination-model.2f8b315457a15585.js',
+  'lamination-studio.e5d8e0a64886b2fd.js',
   'loom-photos.e902dcf55723d68a.js',
+  'looms-model.6f1d1ef25725ce86.js',
   'looms-studio.eb43f0b1fe9af1eb.js',
+  'meeting-report.967f6279070f3457.js',
+  'plant-catalog.7263f1a68c274196.js',
+  'production-model.a8df6ec89935a188.js',
+  'production-pdf.7e1f04f41ead758e.js',
+  'production-settings.f1c8e2168069ae7b.js',
+  'production-studio.4fd7260d373aff18.js',
+  'profiles.0d98753c86bc1cc5.js',
+  'registry-admin.f3ddc355c75b50bb.js',
+  'registry-model.c13318b941cd5f12.js',
+  'renderer.e2fafda1ff80dc86.js',
+  'staff-admin.81c4f1cd3a7457a8.js',
+  'starter-templates.d03dc478c8d5b392.js',
+  'storage.dc78a91c1c3fce31.js',
   'styles.d3eb58864adb08b5.css',
+  'team-carousel.2fc61ce1693d34b9.js',
+  'team-tool-library.c3a3b932deb04382.js',
+  'theme-bootstrap.732c8caad1af83aa.js',
+  'themes.057c3281d3f250cb.js',
+  'voice.c5f45f4fbd998063.js',
 ]);
 const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 // Metadatos aprobados en docs/STARTER-IMAGES.json. Se fijan aquí para que el empaquetado
@@ -245,8 +275,9 @@ export async function buildSite(source, destination) {
   for (const name of COMPAT_ASSETS) {
     const content = await readFile(new URL(`../compat-assets/0.5.23/${name}`, import.meta.url));
     const expected = name.match(/\.([a-f0-9]{16})\.(?:js|css)$/)?.[1];
-    if (!expected || shortHash(content) !== expected || output[name]) throw Error('Invalid compatibility asset: ' + name);
-    output[name] = content;
+    if (!expected || shortHash(content) !== expected) throw Error('Invalid compatibility asset: ' + name);
+    if (output[name] && !Buffer.from(output[name]).equals(content)) throw Error('Compatibility asset collision: ' + name);
+    output[name] ??= content;
   }
   output['version.json'] = JSON.stringify(version, null, 2);
   output['.nojekyll'] = '';

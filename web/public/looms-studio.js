@@ -1,5 +1,6 @@
 import {isoWeekInfo} from './iso-calendar.js';
 import {normalizeRegistry} from './registry-model.js';
+import {createLoomPhotoRepository} from './loom-photos.js';
 import {loomDashboardPayload,sharedLoomView,loomAssignment,provisionSacosLooms,loomNumberFromName,weeklyTarget,applyLoomRoster,createLoomConfig,normalizeLoomConfig,loomConfigKey,loomWeekKey,createLoomWeek,normalizeLoomWeek,loomDays,loomText,loomNumber,loomMetric,loomDashboard,loomDailyBreakdown,saveLoomShift,isLoomPhoto} from './looms-model.js';
 
 /** Decode only user-selected raster files; save a small, metadata-free JPEG thumbnail. */
@@ -9,7 +10,7 @@ export async function prepareLoomPhoto(file,{root=document}={}){
  const source=await new Promise((resolve,reject)=>{const reader=new (root.defaultView?.FileReader||FileReader)();reader.onload=()=>resolve(reader.result);reader.onerror=reader.onabort=()=>reject(Error('No se pudo leer el archivo de foto.'));reader.readAsDataURL(file);});
  const image=root.createElement('img');try{
   await new Promise((resolve,reject)=>{const timeout=setTimeout(()=>{image.removeAttribute('src');reject(Error('No se pudo preparar la foto. Inténtalo con otra imagen.'));},15000);image.onload=()=>{clearTimeout(timeout);resolve();};image.onerror=()=>{clearTimeout(timeout);reject(Error('No se pudo leer la foto.'));};image.src=source;});
-  const width=image.naturalWidth,height=image.naturalHeight;if(!width||!height||width*height>40000000)throw Error('La foto supera el tamaño de imagen permitido.');const size=Math.min(width,height),canvas=root.createElement('canvas');canvas.width=256;canvas.height=256;const ctx=canvas.getContext('2d');if(!ctx)throw Error('No se pudo preparar la foto.');ctx.fillStyle='#e6edf2';ctx.fillRect(0,0,256,256);ctx.drawImage(image,(width-size)/2,(height-size)/2,size,size,0,0,256,256);const result=canvas.toDataURL('image/jpeg',.85);if(!isLoomPhoto(result))throw Error('No se pudo guardar una miniatura de la foto.');return result;
+  const width=image.naturalWidth,height=image.naturalHeight;if(!width||!height||width*height>40000000)throw Error('La foto supera el tamaño de imagen permitido.');const size=Math.min(width,height),canvas=root.createElement('canvas'),thumbnailSize=128;canvas.width=thumbnailSize;canvas.height=thumbnailSize;const ctx=canvas.getContext('2d');if(!ctx)throw Error('No se pudo preparar la foto.');ctx.fillStyle='#e6edf2';ctx.fillRect(0,0,thumbnailSize,thumbnailSize);ctx.drawImage(image,(width-size)/2,(height-size)/2,size,size,0,0,thumbnailSize,thumbnailSize);const result=canvas.toDataURL('image/jpeg',.78);if(!isLoomPhoto(result))throw Error('No se pudo guardar una miniatura de la foto.');return result;
  }finally{image.removeAttribute('src');}
 }
 
@@ -128,7 +129,7 @@ export function createLoomStudio(getServices,{root=document,now=()=>new Date()}=
  }
  const tabButtons=new Map();for(const [id,label] of [['dashboard','Dashboard'],['capture','Captura'],['assign','Asignaciones'],['config','Configuración']]){const b=btn(label,async()=>{if(await save()){active=id;render();if(id==='dashboard')void refreshShared();}},'looms-tab');tabButtons.set(id,b);tabs.append(b);}
  let controlLocks=new WeakMap();
- const photoCache=new Map(),photoInputs=new Map();
+ const photoCache=new Map(),photoInputs=new Map();let photoRepository=null,photoWarning='';
  const canConfigure=()=>!getServices().storage.receivesSettings&&getServices().canConfigure?.()===true;
  const message=(text,error=false)=>{status.textContent=text;status.dataset.error=String(error);};
  function lock(value){busy=value;dialog.setAttribute('aria-busy',String(value));for(const c of dialog.querySelectorAll('button,input,select,textarea')){if(value)controlLocks.set(c,c.disabled);c.disabled=value||(loadError&&c!==closeButton)||(controlLocks.get(c)===true);if(!value)controlLocks.delete(c);}}
@@ -136,13 +137,13 @@ export function createLoomStudio(getServices,{root=document,now=()=>new Date()}=
   dirty=true;message('Cambios sin guardar');clearTimeout(autoTimer);
   if(getServices().sharing&&active!=='config')autoTimer=setTimeout(()=>{if(dialog.open&&!busy&&dirty)void save(true);},1800);
  }
- function avatar(person,name){const fallback=()=>{const n=el('span','looms-avatar looms-avatar-initials',name.trim().split(/\s+/).slice(0,2).map(w=>[...w][0]).join('').toLocaleUpperCase('es'));n.setAttribute('aria-hidden','true');return n;};const src=person?.photoKey&&photoCache.get(person.photoKey);if(!src)return fallback();const image=el('img','looms-avatar');image.src=src;image.alt='Foto de '+name;image.width=48;image.height=48;image.addEventListener('error',()=>image.replaceWith(fallback()),{once:true});return image;}
- async function readPhotos(){photoCache.clear();let missing=0;for(const person of config.people.filter(p=>p.photoKey)){try{const value=await getServices().storage.getText(person.photoKey);if(isLoomPhoto(value))photoCache.set(person.photoKey,value);else missing++;}catch{missing++;}}return missing;}
+ function avatar(person,name){const fallback=()=>{const n=el('span','looms-avatar looms-avatar-initials',name.trim().split(/\s+/).slice(0,2).map(w=>[...w][0]).join('').toLocaleUpperCase('es'));n.setAttribute('aria-hidden','true');return n;};const src=person?.id&&photoCache.get(person.id);if(!src)return fallback();const image=el('img','looms-avatar');image.src=src;image.alt='Foto de '+name;image.width=48;image.height=48;image.addEventListener('error',()=>image.replaceWith(fallback()),{once:true});return image;}
+ async function readPhotos(){photoCache.clear();photoRepository=createLoomPhotoRepository(getServices().storage,getServices().photos);const photos=await photoRepository.load(team.plantId,config.people);for(const [id,value] of photos)photoCache.set(id,value);photoWarning=photoRepository.warning;return config.people.filter(person=>person.photoKey&&!photoCache.has(person.id)).length;}
  function personPhotoEditor(person,line){
   const box=el('div','looms-photo-editor'),input=el('input');input.type='file';input.accept='image/jpeg,image/png,image/webp';input.hidden=true;input.setAttribute('aria-label','Elegir foto de '+person.name);photoInputs.set(person.id,input);
   const choose=btn(person.photoKey?'Cambiar foto':'Agregar foto',()=>input.click());choose.setAttribute('aria-label','Foto de '+person.name);
-  input.addEventListener('change',async()=>{const file=input.files?.[0];if(!file||busy)return;lock(true);try{if(!canConfigure())throw Error('La sesión de administrador ya no está disponible.');const photo=await prepareLoomPhoto(file,{root});if(!canConfigure())throw Error('La sesión de administrador ya no está disponible.');const key='mn1.loom.pic.'+crypto.randomUUID().replaceAll('-','');await getServices().storage.putText(key,photo);if(!canConfigure())throw Error('La sesión de administrador ya no está disponible.');person.photoKey=key;photoCache.set(key,photo);dirty=true;render();message('Foto preparada. Guarda los cambios para conservarla.');}catch(e){message(e.message||'No se pudo guardar la foto. La anterior se conserva.',true);}finally{input.value='';lock(false);}});
-  box.append(avatar(person,person.name),choose,input);if(person.photoKey)box.append(btn('Quitar foto',()=>{if(!canConfigure())return;person.photoKey='';changed();render();}));line.prepend(box);
+  input.addEventListener('change',async()=>{const file=input.files?.[0];if(!file||busy)return;lock(true);try{if(!canConfigure())throw Error('La sesión de administrador ya no está disponible.');const photo=await prepareLoomPhoto(file,{root});if(!canConfigure())throw Error('La sesión de administrador ya no está disponible.');photoRepository||=createLoomPhotoRepository(getServices().storage,getServices().photos);const key=await photoRepository.save(team.plantId,person,photo);if(!canConfigure())throw Error('La sesión de administrador ya no está disponible.');person.photoKey=key;photoCache.set(person.id,photo);dirty=true;render();message(photoRepository.warning||'Foto preparada y compartida. Guarda los cambios para conservar su referencia local.',Boolean(photoRepository.warning));}catch(e){message(e.message||'No se pudo guardar la foto. La anterior se conserva.',true);}finally{input.value='';lock(false);}});
+  box.append(avatar(person,person.name),choose,input);if(person.photoKey||photoCache.has(person.id))box.append(btn('Quitar foto',async()=>{if(!canConfigure()||busy)return;lock(true);try{photoRepository||=createLoomPhotoRepository(getServices().storage,getServices().photos);await photoRepository.remove(team.plantId,person);person.photoKey='';photoCache.delete(person.id);changed();render();if(photoRepository.warning)message(photoRepository.warning,true);}finally{lock(false);}}));line.prepend(box);
  }
  function field(parent,label,value,change,{type='text',numeric=false}={}){const w=el('label','looms-field',label),i=el(type==='textarea'?'textarea':'input');if(type!=='textarea')i.type=type;i.value=value;i.maxLength=type==='textarea'?500:100;if(numeric)i.inputMode='decimal';i.addEventListener('input',()=>{change(i.value);changed();});w.append(i);parent.append(w);return i;}
  function select(parent,label,value,options,change,{tracked=true}={}){const w=el('label','looms-field',label),s=el('select');for(const [id,name] of options){const o=el('option','',name);o.value=id;s.append(o);}s.value=value;s.addEventListener('change',()=>{if(tracked)changed();change(s.value);});w.append(s);parent.append(w);return s;}
@@ -366,11 +367,11 @@ export function createLoomStudio(getServices,{root=document,now=()=>new Date()}=
    const days=loomDays(week.startDate).map(day=>loomDashboard(week,{shift:dashboardShift,personId:id,date:day}));
    const max=Math.max(100,...days.map(d=>d.efficiency||0));
    days.forEach((day,i)=>{
-    const col=el('div'),track=el('div','loom-day-track'),bar=el('span');
-    if(day.efficiency!==null){bar.style.height=Math.max(2,day.efficiency/max*100)+'%';bar.dataset.level=day.efficiency>=90?'good':day.efficiency>=80?'warning':'low';}
+    const col=el('div'),track=el('div','loom-day-track'),bar=el('span'),value=el('strong','loom-day-value',day.efficiency===null?'—':fmt(day.efficiency)+'%');
+    if(day.efficiency!==null){bar.style.height=Math.max(2,day.efficiency/max*100)+'%';bar.dataset.level=day.efficiency>=90?'good':day.efficiency>=80?'warning':'low';value.dataset.level=bar.dataset.level;}
     const title=loomDays(week.startDate)[i]+' · '+(day.recorded?fmt(day.efficiency)+' %':'Sin captura');
     col.title=title;col.setAttribute('aria-label',title);
-    track.append(bar);col.append(track,el('small','',['L','M','X','J','V','S','D'][i]));trend.append(col);
+    track.append(bar);col.append(value,track,el('small','',['L','M','X','J','V','S','D'][i]));trend.append(col);
    });
    card.append(trend);
   }
@@ -464,7 +465,7 @@ export function createLoomStudio(getServices,{root=document,now=()=>new Date()}=
    if(workers)config=applyLoomRoster(config,workers);
    else if(!config.people.length)rosterMessage='Abre Administración con tu cuenta para consultar el personal asignado a Telares.';
   }catch{rosterMessage='No se pudo consultar el personal de Telares. Puedes continuar con la configuración local.';}
-  const missingPhotos=await readPhotos();lock(false);await loadWeek(isoWeekInfo(now()).date);if(missingPhotos&&!loadError)message('No se pudieron cargar '+missingPhotos+' fotos; los datos del equipo se conservan.');if(rosterMessage&&!loadError&&!getServices().sharing)message(rosterMessage);return !loadError;}
+  const missingPhotos=await readPhotos();lock(false);await loadWeek(isoWeekInfo(now()).date);if(photoWarning&&!loadError)message(photoWarning,true);else if(missingPhotos&&!loadError)message('No se pudieron cargar '+missingPhotos+' fotos; los datos del equipo se conservan.');if(rosterMessage&&!loadError&&!getServices().sharing)message(rosterMessage);return !loadError;}
  dialog.addEventListener('close',()=>{if(dialog.open)return;clearTimeout(autoTimer);shared=null;shareStatus.textContent='';content.replaceChildren();});
  return {open,close,isOpen:()=>dialog.open};
 }

@@ -1,6 +1,6 @@
 export function productionImageShareMode(mode, userAgent='') { return mode !== 'native' && /Windows/i.test(userAgent) ? 'download' : 'share'; }
 import { defaultCatalog, normalizeCatalog, catalogKey, PROCESS_LIMITS } from './plant-catalog.js';
-import { createProductionReport, normalizeProductionReport, parseProductionNumber, calculateEfficiency, validateProductionReport, productionDraftKey, hasEfficiencyInput, efficiencyRows, productionTimingFor, requiresEfficiencyReason, productionStatusDisplay, efficiencyMeetsTarget, efficiencyCommentDisplay, productionCountLabels, PRODUCTION_REPORT_TITLE } from './production-model.js';
+import { createProductionReport, normalizeProductionReport, parseProductionNumber, calculateEfficiency, validateProductionReport, productionDraftKey, hasEfficiencyInput, efficiencyRows, productionTimingFor, requiresEfficiencyReason, productionStatusDisplay, efficiencyMeetsTarget, efficiencyCommentDisplay, productionCountLabels, PRODUCTION_REPORT_TITLE, PRODUCTION_HISTORY_LIMIT } from './production-model.js';
 
 const clone = value => JSON.parse(JSON.stringify(value));
 const fmt = value => value === null ? 'Sin datos' : new Intl.NumberFormat('es-HN', {maximumFractionDigits:2}).format(value);
@@ -151,11 +151,16 @@ export async function saveProductionDraft(storage, report) {
   return next;
 }
 
+export function archiveProductionReport(next,previous){
+ const copy=clone(previous),history=Array.isArray(copy.history)?copy.history:[];delete copy.history;
+ return {...next,history:[...history,copy].slice(-PRODUCTION_HISTORY_LIMIT)};
+}
+
 /** Starts a new shift without relabelling or losing the previous capture. */
 export async function beginNextProductionReport(storage, previous, context, now=new Date()) {
- const next=createProductionReport(previous.catalogSnapshot,{teamId:context.teamId,teamName:context.teamName,plantId:context.plantId,now});
+ let next=createProductionReport(previous.catalogSnapshot,{teamId:context.teamId,teamName:context.teamName,plantId:context.plantId,now});
  for(const [id,row] of Object.entries(next.rows))if(previous.rows[id]){row.unit=previous.rows[id].unit;row.includeEfficiency=previous.rows[id].includeEfficiency;}
- await storage.putText('mn1.production.history.'+crypto.randomUUID().replaceAll('-',''),JSON.stringify(previous));
+ next=archiveProductionReport(next,previous);
  await storage.putText(productionDraftKey(next.teamId),JSON.stringify(next));
  return next;
 }
@@ -295,7 +300,7 @@ const waste=node('div','prod-chart-waste'),wasteHead=node('div','prod-chart-wast
   async function saveDefaults(){if(busy)return;if(!defaultsWritable){defaultsError.textContent='Reabre la herramienta para leer los valores anteriores antes de modificarlos.';return;}const month=defaultsMonth.input.value;let next;
     try{next=normalizeProductionDefaults({...defaults,months:{...defaults.months,[month]:{...defaults.months[month],...defaultsDraft}}});}catch(error){defaultsError.textContent=error.message;return;}
     const apply=[(report.efficiencyDate??report.date).slice(0,7),report.date.slice(0,7)].includes(month),replace=apply&&replaceDefaults.checked;lock(true);
-    try{await serial(async()=>{const storage=getServices().storage;if(replace)await storage.putText('mn1.production.history.'+crypto.randomUUID().replaceAll('-',''),JSON.stringify(report));await storage.putText(productionDefaultsKey(contextValue.plantId),JSON.stringify(next));});defaults=next;if(apply){report=applyProductionDefaults(report,defaults,{replace,month});stamp();}defaultsDialog.close();render();message('Valores fijos guardados para '+month+'. Se conservan los meses anteriores y la producción capturada.');}
+    try{await serial(async()=>{const storage=getServices().storage;await storage.putText(productionDefaultsKey(contextValue.plantId),JSON.stringify(next));});defaults=next;if(apply){const updated=applyProductionDefaults(report,defaults,{replace,month});report=replace?archiveProductionReport(updated,report):updated;stamp();}defaultsDialog.close();render();message('Valores fijos guardados para '+month+'. Se conservan los meses anteriores y la producción capturada.');}
     catch{defaultsError.textContent='No se pudieron guardar los valores fijos. Tu captura y configuración anterior se conservan. Puedes reintentar.';}
     finally{lock(false);if(orderDialog.open)renderOrder();if(defaultsDialog.open)defaultsSave.focus({preventScroll:true});else fixedButton.focus({preventScroll:true});}
   }
@@ -432,6 +437,6 @@ const waste=node('div','prod-chart-waste'),wasteHead=node('div','prod-chart-wast
   async function archiveProcess(){if(busy||!editedProcessId)return;const process=catalog.processes.find(p=>p.id===editedProcessId),enabled=process.enabled===false;if(!enabled&&!confirm('¿Quitar '+process.name+' del catálogo activo? Los reportes anteriores se conservarán.'))return;lock(true);try{const next=normalizeCatalog({...catalog,processes:catalog.processes.map(p=>p.id===editedProcessId?{...p,enabled}:p)},contextValue.plantId);await commitCatalog(next);catalogDialog.close();message(enabled?'Proceso restaurado. Puedes aplicarlo al borrador.':'Proceso archivado. Puedes aplicar el catálogo al borrador.');}catch(error){catalogError.textContent=error.message||'No se pudo actualizar el catálogo.';}finally{lock(false);}}
   async function applyCatalog(){
     if(busy||!report)return;if(!confirm('¿Aplicar el catálogo a este borrador? Se guardará una copia anterior. Los datos de los procesos que continúan se conservarán.'))return;
-    lock(true);try{const before=clone(report),next=applyProductionDefaults(reconcileProductionCatalog(report,catalog),defaults);const storage=getServices().storage;await serial(async()=>{await storage.putText('mn1.production.history.'+crypto.randomUUID().replaceAll('-',''),JSON.stringify(before));await storage.putText(productionDraftKey(next.teamId),JSON.stringify(next));});report=next;dirty=false;catalogChanged=false;render();message('Catálogo aplicado. La versión anterior del borrador quedó respaldada.');}catch(error){message(error.message||'No se aplicó el catálogo. El borrador sigue en esta pantalla.',true);}finally{lock(false);}}
+    lock(true);try{const before=clone(report),next=archiveProductionReport(applyProductionDefaults(reconcileProductionCatalog(report,catalog),defaults),before);const storage=getServices().storage;await serial(async()=>{await storage.putText(productionDraftKey(next.teamId),JSON.stringify(next));});report=next;dirty=false;catalogChanged=false;render();message('Catálogo aplicado. La versión anterior del borrador quedó respaldada.');}catch(error){message(error.message||'No se aplicó el catálogo. El borrador sigue en esta pantalla.',true);}finally{lock(false);}}
   return {open,close,isOpen:()=>!root.hidden,isBusy:()=>busy};
 }

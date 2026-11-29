@@ -1,6 +1,6 @@
 {
-  "version": "0.5.22",
+  "version": "0.5.24",
   "protocol": 1,
-  "updated": "2026-11-28",
-  "notes": "El dashboard de Telares muestra por día la meta, producción y eficiencia de cada operador en cada telar."
+  "updated": "2026-11-29",
+  "notes": "Los reportes conservan un historial limitado dentro de su misma clave para no agotar el almacén local; se mantienen las fotos compartidas y los porcentajes diarios."
 }

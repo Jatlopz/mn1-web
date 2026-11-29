@@ -1,6 +1,7 @@
 /* Cálculos y borradores de producción. No consulta Sysprod ni publica datos. */
 import {defaultCatalog,normalizeCatalog,catalogText,isProcessId,PROCESS_LIMITS} from './plant-catalog.js';
 const numericFields=['runningCount','totalCount','target','actual','wasteTarget','wasteActual','wasteBase','wasteAmount'];
+export const PRODUCTION_HISTORY_LIMIT=12;
 const text=(value,limit=100)=>catalogText(typeof value==='number'?String(value):value,limit);
 function localDate(date=new Date()){return String(date.getFullYear()).padStart(4,'0')+'-'+String(date.getMonth()+1).padStart(2,'0')+'-'+String(date.getDate()).padStart(2,'0');}
 /** Shift dates follow the shift's start day, including the hours after midnight. */
@@ -18,7 +19,7 @@ export function createProductionReport(catalog,context={}) {
  const c=cleanCatalog(catalog??defaultCatalog(context.plantId),context.plantId);
  const processes=c.processes.filter(p=>p.enabled),timing=productionTimingFor(context.now??new Date());
  const timingMode=context.timingMode??(context.date||context.efficiencyShift||context.statusShift?'manual':'automatic');
- return {version:1,timingMode,efficiencyDate:text(context.efficiencyDate??context.date??timing.efficiencyDate,40),teamId:text(context.teamId,48),teamName:text(context.teamName),plantId:c.plantId,date:text(context.date??timing.date,40),efficiencyShift:text(context.efficiencyShift??timing.efficiencyShift,16),statusShift:text(context.statusShift??timing.statusShift,16),rows:Object.fromEntries(processes.map(p=>[p.id,defaultRow(p)])),catalogSnapshot:{...c,processes:processes.map(p=>({...p,products:[...p.products],actions:[...p.actions]}))},updatedAt:new Date().toISOString()};
+ return {version:1,timingMode,efficiencyDate:text(context.efficiencyDate??context.date??timing.efficiencyDate,40),teamId:text(context.teamId,48),teamName:text(context.teamName),plantId:c.plantId,date:text(context.date??timing.date,40),efficiencyShift:text(context.efficiencyShift??timing.efficiencyShift,16),statusShift:text(context.statusShift??timing.statusShift,16),rows:Object.fromEntries(processes.map(p=>[p.id,defaultRow(p)])),catalogSnapshot:{...c,processes:processes.map(p=>({...p,products:[...p.products],actions:[...p.actions]}))},history:[],updatedAt:new Date().toISOString()};
 }
 function normalizeRow(raw,definition){
  if(!raw||typeof raw!=='object'||Array.isArray(raw))throw Error('Fila de proceso no válida.');
@@ -28,7 +29,7 @@ function normalizeRow(raw,definition){
  for(const key of numericFields){const value=typeof raw[key]==='number'?String(raw[key]):raw[key]??'';if(typeof value!=='string'||value.length>64)throw Error('Dato numérico no válido o demasiado largo.');row[key]=value.trim();}
  return row;
 }
-export function normalizeProductionReport(raw,catalog,context={}) {
+export function normalizeProductionReport(raw,catalog,context={},options={}) {
  if(raw===null||raw===undefined)return createProductionReport(catalog,context);
  if(typeof raw!=='object'||Array.isArray(raw)||raw.version!==1)throw Error('Formato o versión de reporte no compatible.');
  if(context.teamId&&raw.teamId&&context.teamId!==raw.teamId)throw Error('El borrador pertenece a otro equipo.');
@@ -44,7 +45,10 @@ export function normalizeProductionReport(raw,catalog,context={}) {
   definitions.push({...definition,products:[...definition.products],actions:[...definition.actions]});
   return [id,normalizeRow(value,definition)];
  }));
- return {...base,teamId:text(context.teamId??raw.teamId,48),teamName:text(context.teamName??raw.teamName),date:text(raw.date??base.date,40),efficiencyDate:text(raw.efficiencyDate??raw.date??base.efficiencyDate,40),timingMode:raw.timingMode==='automatic'?'automatic':'manual',efficiencyShift:text(raw.efficiencyShift??base.efficiencyShift,16),statusShift:text(raw.statusShift??base.statusShift,16),rows,catalogSnapshot:{version:1,plantId:plant,processes:definitions},updatedAt:typeof raw.updatedAt==='string'?raw.updatedAt:base.updatedAt};
+ const historyRaw=options.includeHistory===false?[]:raw.history??[];
+ if(!Array.isArray(historyRaw))throw Error('Historial de reporte no válido.');
+ const history=historyRaw.slice(-PRODUCTION_HISTORY_LIMIT).map(entry=>normalizeProductionReport(entry,c,{teamId:context.teamId??raw.teamId,teamName:context.teamName??raw.teamName,plantId:plant},{includeHistory:false}));
+ return {...base,teamId:text(context.teamId??raw.teamId,48),teamName:text(context.teamName??raw.teamName),date:text(raw.date??base.date,40),efficiencyDate:text(raw.efficiencyDate??raw.date??base.efficiencyDate,40),timingMode:raw.timingMode==='automatic'?'automatic':'manual',efficiencyShift:text(raw.efficiencyShift??base.efficiencyShift,16),statusShift:text(raw.statusShift??base.statusShift,16),rows,catalogSnapshot:{version:1,plantId:plant,processes:definitions},history,updatedAt:typeof raw.updatedAt==='string'?raw.updatedAt:base.updatedAt};
 }
 function decimal(value){
  if(value===null||value===undefined||(typeof value==='string'&&!value.trim()))return {kind:'missing',value:null};
