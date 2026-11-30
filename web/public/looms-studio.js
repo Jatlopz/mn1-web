@@ -1,7 +1,7 @@
 import {isoWeekInfo} from './iso-calendar.js';
 import {normalizeRegistry} from './registry-model.js';
 import {createLoomPhotoRepository} from './loom-photos.js';
-import {readLoomTargetsFile} from './loom-target-import.js';
+import {createLoomTargetTemplate,readLoomTargetsFile} from './loom-target-import.js';
 import {loomDashboardPayload,sharedLoomView,loomAssignment,provisionSacosLooms,loomNumberFromName,weeklyTarget,applyLoomRoster,createLoomConfig,normalizeLoomConfig,loomConfigKey,loomWeekKey,createLoomWeek,normalizeLoomWeek,loomDays,loomText,loomNumber,loomMetric,loomDashboard,loomDailyBreakdown,saveLoomShift,isLoomPhoto} from './looms-model.js';
 
 /** Decode only user-selected raster files; save a small, metadata-free JPEG thumbnail. */
@@ -308,7 +308,9 @@ export function createLoomStudio(getServices,{root=document,now=()=>new Date()}=
   titleFor('Metas de la semana');
   content.append(el('p','hint','Define los metros por telar para 12 horas. La meta se usa en ambos turnos durante esta semana. Las capturas ya guardadas conservan la meta con la que se calcularon.'));
   const importer=el('section','loom-target-import'),fileInput=el('input');fileInput.type='file';fileInput.accept='.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';fileInput.hidden=true;fileInput.setAttribute('aria-label','Seleccionar Excel con metas semanales');
-  importer.append(el('h4','','Carga masiva de metas'),el('p','hint','Usa un archivo .xlsx de hasta 2 MB con las columnas Telar y Meta 100%. Primero podrás revisar los valores; las metas que no aparezcan conservarán su valor actual.'),btn('Seleccionar Excel',()=>fileInput.click()),fileInput);
+  const downloadTemplate=()=>{try{const bytes=createLoomTargetTemplate(config.machines,machine=>weeklyTarget(week,machine)),blob=new Blob([bytes],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download=`plantilla-metas-telares-${week.startDate}.xlsx`;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);message('Plantilla descargada. Modifica la columna Meta 100% y vuelve a cargarla aquí.');}catch(error){message(error.message||'No se pudo crear la plantilla.',true);}};
+  const primaryActions=el('div','loom-target-primary-actions');primaryActions.append(btn('Descargar plantilla Excel',downloadTemplate),btn('Seleccionar Excel',()=>fileInput.click()));
+  importer.append(el('h4','','Carga masiva de metas'),el('p','hint','Descarga la plantilla con todos los telares activos y sus metas actuales. Modifica la columna Meta 100% y carga el archivo .xlsx de hasta 2 MB. Primero podrás revisar los valores; las metas que no aparezcan conservarán su valor actual.'),primaryActions,fileInput);
   fileInput.addEventListener('change',async()=>{const file=fileInput.files?.[0];if(!file||busy)return;lock(true);try{targetImport=await readLoomTargetsFile(file,config.machines);render();message(`${targetImport.items.length} metas leídas de ${targetImport.sheetName}. Revisa la vista previa antes de aplicarlas.`);}catch(error){targetImport=null;message(error.message||'No se pudo leer el Excel.',true);}finally{fileInput.value='';lock(false);}});
   if(targetImport){
    const preview=el('div','loom-target-preview');preview.append(el('h5','',`Vista previa · ${targetImport.sheetName}`));

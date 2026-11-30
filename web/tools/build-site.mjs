@@ -102,11 +102,18 @@ const COMPAT_0527 = Object.freeze([
   'team-tool-library.9dc463539d57f6d9.js',
   'voice.80ae552e671e0039.js',
 ]);
-export const COMPAT_ASSETS = Object.freeze([...COMPAT_0523,...COMPAT_0524,...COMPAT_0525,...COMPAT_0526,...COMPAT_0527]);
+const COMPAT_0528 = Object.freeze([
+  'app.f2d4b4827578a05b.js',
+  'loom-target-import.73da5b0fe62af477.js',
+  'looms-studio.5af059b890460ee7.js',
+  'styles.3e6cc9fbe28fc7a4.css',
+]);
+export const COMPAT_ASSETS = Object.freeze([...COMPAT_0523,...COMPAT_0524,...COMPAT_0525,...COMPAT_0526,...COMPAT_0527,...COMPAT_0528]);
 const COMPAT_0524_SET = new Set(COMPAT_0524);
 const COMPAT_0525_SET = new Set(COMPAT_0525);
 const COMPAT_0526_SET = new Set(COMPAT_0526);
 const COMPAT_0527_SET = new Set(COMPAT_0527);
+const COMPAT_0528_SET = new Set(COMPAT_0528);
 const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 // Metadatos aprobados en docs/STARTER-IMAGES.json. Se fijan aquí para que el empaquetado
 // no dependa de un JSON móvil y sólo pueda publicar estas dos imágenes.
@@ -326,8 +333,9 @@ export async function buildSite(source, destination) {
   output['index.html'] = html;
   output[cssName] = css;
   for (const name of COMPAT_ASSETS) {
-    const release = COMPAT_0527_SET.has(name)
-      ? '0.5.27'
+    const release = COMPAT_0528_SET.has(name)
+      ? '0.5.28'
+      : COMPAT_0527_SET.has(name) ? '0.5.27'
       : COMPAT_0526_SET.has(name) ? '0.5.26'
       : COMPAT_0525_SET.has(name) ? '0.5.25'
       : COMPAT_0524_SET.has(name) ? '0.5.24' : '0.5.23';
