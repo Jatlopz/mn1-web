@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {utils,write} from 'xlsx';
+import {read,utils,write} from 'xlsx';
 
-import {parseLoomTargetRows,readLoomTargetsFile} from '../public/loom-target-import.js';
+import {createLoomTargetTemplate,parseLoomTargetRows,readLoomTargetsFile} from '../public/loom-target-import.js';
 
 const machines = [
   {id:'loom-1',name:'Telar 1',enabled:true},
@@ -38,4 +38,18 @@ test('lee un libro xlsx real y encuentra la hoja de metas',async()=>{
   const result=await readLoomTargetsFile({name:'metas-semana-49.xlsx',size:bytes.byteLength,arrayBuffer:async()=>bytes},machines);
   assert.equal(result.sheetName,'Metas semana 49');
   assert.deepEqual(result.items.map(item=>[item.machineId,item.target]),[['loom-1','1829'],['loom-13','2235']]);
+});
+
+test('genera una plantilla descargable con todos los telares y sus metas actuales',async()=>{
+  const bytes=createLoomTargetTemplate(machines,machine=>machine.id==='loom-2'?'1,930':machine.id==='loom-13'?'2235':'1829');
+  const workbook=read(bytes,{type:'array'}),rows=utils.sheet_to_json(workbook.Sheets.Metas,{header:1,raw:true,defval:null});
+  assert.deepEqual(rows.slice(0,4),[
+    ['Plantilla de metas semanales de Telares',null,null],
+    ['Modifica únicamente la columna Meta 100% y conserva una fila por telar.',null,null],
+    [null,null,null],
+    ['#Telar','Meta 100%','Observación'],
+  ]);
+  assert.deepEqual(rows.slice(4),[[1,1829,null],[2,1930,null],[13,2235,null]]);
+  const result=await readLoomTargetsFile({name:'plantilla-metas.xlsx',size:bytes.byteLength,arrayBuffer:async()=>bytes},machines);
+  assert.deepEqual(result.items.map(item=>[item.machineId,item.target]),[['loom-1','1829'],['loom-2','1930'],['loom-13','2235']]);
 });

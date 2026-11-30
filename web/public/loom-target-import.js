@@ -1,4 +1,4 @@
-import {read,utils} from 'xlsx';
+import {read,utils,write} from 'xlsx';
 
 const MAX_FILE_BYTES=2*1024*1024;
 const MAX_ROWS=500;
@@ -18,6 +18,26 @@ function targetValue(value){
  if(!/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(normalized))return null;
  const number=Number(normalized);
  return Number.isFinite(number)&&number>0&&number<=1000000?normalized:null;
+}
+
+export function createLoomTargetTemplate(machines,currentTarget=()=>null){
+ if(!Array.isArray(machines)||typeof currentTarget!=='function')throw Error('No se pudo preparar la plantilla de metas.');
+ const rows=machines.filter(machine=>machine?.enabled!==false).map(machine=>({machine,number:loomNumber(machine.name)})).filter(item=>item.number!==null).sort((a,b)=>a.number-b.number);
+ if(!rows.length)throw Error('No hay telares activos para incluir en la plantilla.');
+ const values=[
+  ['Plantilla de metas semanales de Telares',null,null],
+  ['Modifica únicamente la columna Meta 100% y conserva una fila por telar.',null,null],
+  [null,null,null],
+  ['#Telar','Meta 100%','Observación'],
+  ...rows.map(({machine,number})=>{const normalized=targetValue(currentTarget(machine));return [number,normalized===null?null:Number(normalized),null];}),
+ ];
+ const worksheet=utils.aoa_to_sheet(values);
+ worksheet['!cols']=[{wch:12},{wch:18},{wch:40}];
+ worksheet['!autofilter']={ref:`A4:C${values.length}`};
+ const workbook=utils.book_new();
+ workbook.Props={Title:'Plantilla de metas semanales de Telares',Subject:'Captura masiva de metas para SuperTools',Author:'SuperTools'};
+ utils.book_append_sheet(workbook,worksheet,'Metas');
+ return write(workbook,{bookType:'xlsx',type:'array',compression:true});
 }
 
 export function parseLoomTargetRows(rows,machines){
