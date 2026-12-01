@@ -1,6 +1,6 @@
 {
-  "version": "0.5.31",
+  "version": "0.5.32",
   "protocol": 1,
   "updated": "2026-12-01",
-  "notes": "Corrige el guardado de la Bitácora y permite preparar cada reporte como imagen de alta resolución para vista previa, descarga o compartir."
+  "notes": "Simplifica las etiquetas de la Bitácora para mostrar Fecha y Turno sin explicaciones innecesarias."
 }
