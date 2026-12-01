@@ -117,7 +117,12 @@ const COMPAT_0530 = Object.freeze([
   'shift-logbook.4f493b871b44b69b.js',
   'styles.b88a80a4c56af570.css',
 ]);
-export const COMPAT_ASSETS = Object.freeze([...COMPAT_0523,...COMPAT_0524,...COMPAT_0525,...COMPAT_0526,...COMPAT_0527,...COMPAT_0528,...COMPAT_0529,...COMPAT_0530]);
+const COMPAT_0531 = Object.freeze([
+  'app.c029fa550e6e3710.js',
+  'shift-logbook.2211ae7015b08d6f.js',
+  'styles.e1671a76073e3306.css',
+]);
+export const COMPAT_ASSETS = Object.freeze([...COMPAT_0523,...COMPAT_0524,...COMPAT_0525,...COMPAT_0526,...COMPAT_0527,...COMPAT_0528,...COMPAT_0529,...COMPAT_0530,...COMPAT_0531]);
 const COMPAT_0524_SET = new Set(COMPAT_0524);
 const COMPAT_0525_SET = new Set(COMPAT_0525);
 const COMPAT_0526_SET = new Set(COMPAT_0526);
@@ -125,6 +130,7 @@ const COMPAT_0527_SET = new Set(COMPAT_0527);
 const COMPAT_0528_SET = new Set(COMPAT_0528);
 const COMPAT_0529_SET = new Set(COMPAT_0529);
 const COMPAT_0530_SET = new Set(COMPAT_0530);
+const COMPAT_0531_SET = new Set(COMPAT_0531);
 const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 // Metadatos aprobados en docs/STARTER-IMAGES.json. Se fijan aquí para que el empaquetado
 // no dependa de un JSON móvil y sólo pueda publicar estas dos imágenes.
@@ -344,7 +350,9 @@ export async function buildSite(source, destination) {
   output['index.html'] = html;
   output[cssName] = css;
   for (const name of COMPAT_ASSETS) {
-    const release = COMPAT_0530_SET.has(name)
+    const release = COMPAT_0531_SET.has(name)
+      ? '0.5.31'
+      : COMPAT_0530_SET.has(name)
       ? '0.5.30'
       : COMPAT_0529_SET.has(name)
       ? '0.5.29'
