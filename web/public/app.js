@@ -1,7 +1,8 @@
 import {createTeamCarousel,teamInitials} from './team-carousel.js';
 import {productionSettingsStorage} from './production-settings.js';
-import {productionSettingsApi,loomPhotos} from './insforge-admin.js';
+import {productionSettingsApi,loomPhotos,shiftLogbookApi} from './insforge-admin.js';
 import {createLoomStudio} from './looms-studio.js';
+import {createShiftLogbook} from './shift-logbook.js';
 import {installIsoCalendar} from './iso-calendar.js';
 import {createLaminationStudio} from './lamination-studio.js';
 import {createTeamToolLibrary,syncToolAvailability} from './team-tool-library.js';
@@ -699,6 +700,7 @@ export function handleAppBack(dom, app, root = document) {
   const teamSettings = root.getElementById('team-settings');
   if (teamSettings?.open) { teamSettings.open = false; teamSettings.querySelector('summary')?.focus(); return true; }
   if (app.productionStudio?.isOpen()) { void app.productionStudio.close(); return true; }
+  if (app.shiftLogbook?.isOpen()) { app.shiftLogbook.close(); return true; }
   const admin=root.getElementById('admin-dashboard');if(admin&&!admin.hidden){root.getElementById('admin-close')?.click();return true;}
   const report = root.getElementById('report-studio');
   if (report && !report.hidden) {
@@ -2195,6 +2197,7 @@ export function launchTeamTool(dom,app,id) {
   if(id==='announcement')openWorkspaceFor(dom,app,app.workspace.activeProfileId);
   if(id==='report')void app.reportStudio?.open({teamId:app.workspace.activeProfileId});
   if(id==='production'){const definition=getProfileDefinition(app.workspace.activeProfileId,{catalog:app.catalog});void app.productionStudio?.open({teamId:definition.id,teamName:definition.name,plantId:plantForTeam(definition)});}
+  if(id==='logbook')void app.shiftLogbook?.open({id:team.id,name:team.name,plantId:plantForTeam(team)});
   if(id==='looms')void app.loomsStudio?.open({id:team.id,name:team.name,plantId:plantForTeam(team)});
   if(id==='lamination')void app.laminationStudio?.open({id:team.id,name:team.name,plantId:plantForTeam(team)});
   return true;
@@ -2314,7 +2317,7 @@ function renderTeamTools(dom,app) {
   const grid=document.getElementById('team-shortcuts');grid.replaceChildren();
   const chosen=toolShortcutsForTeam(app.toolShortcuts?.[id],definition);
   document.getElementById('shortcuts-empty').hidden=chosen.length>0;
-  for(const toolId of chosen){const tool=TEAM_TOOLS.find(t=>t.id===toolId);const button=document.createElement('button');button.type='button';button.className='team-shortcut';button.disabled=app.busy||app.switching;const icon=document.createElement('span');icon.className='shortcut-icon';icon.setAttribute('aria-hidden','true');const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('fill','none');svg.setAttribute('stroke','currentColor');svg.setAttribute('stroke-width','1.7');const path=document.createElementNS('http://www.w3.org/2000/svg','path');path.setAttribute('d',toolId==='looms'?'M3 21h18M5 17V9m5 8V4m5 13v-6m5 6V7':toolId==='lamination'?'M5 2h14v20H5ZM8 6h8M8 10h2m4 0h2M8 14h2m4 0h2M8 18h2m4 0h2':toolId==='production'?'M3 21h18M6 17V9m6 8V3m6 14v-6':toolId==='announcement'?'M4 9h5l10-5v16L9 15H4Zm5 6 2 6H7l-2-6M19 9l3 1v4l-3 1':'M4 6h4l2-3h4l2 3h4v15H4ZM8 13a4 4 0 1 0 8 0 4 4 0 1 0-8 0');svg.append(path);icon.append(svg);button.setAttribute('aria-label',tool.name);button.title=tool.name;button.append(icon);button.addEventListener('click',()=>launchTeamTool(dom,app,toolId));grid.append(button);}
+  for(const toolId of chosen){const tool=TEAM_TOOLS.find(t=>t.id===toolId);const button=document.createElement('button');button.type='button';button.className='team-shortcut';button.disabled=app.busy||app.switching;const icon=document.createElement('span');icon.className='shortcut-icon';icon.setAttribute('aria-hidden','true');const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('fill','none');svg.setAttribute('stroke','currentColor');svg.setAttribute('stroke-width','1.7');const path=document.createElementNS('http://www.w3.org/2000/svg','path');path.setAttribute('d',toolId==='looms'?'M3 21h18M5 17V9m5 8V4m5 13v-6m5 6V7':toolId==='lamination'?'M5 2h14v20H5ZM8 6h8M8 10h2m4 0h2M8 14h2m4 0h2M8 18h2m4 0h2':toolId==='production'?'M3 21h18M6 17V9m6 8V3m6 14v-6':toolId==='logbook'?'M6 3h12v18H6zM9 7h6M9 11h6M9 15h4':toolId==='announcement'?'M4 9h5l10-5v16L9 15H4Zm5 6 2 6H7l-2-6M19 9l3 1v4l-3 1':'M4 6h4l2-3h4l2 3h4v15H4ZM8 13a4 4 0 1 0 8 0 4 4 0 1 0-8 0');svg.append(path);icon.append(svg);button.setAttribute('aria-label',tool.name);button.title=tool.name;button.append(icon);button.addEventListener('click',()=>launchTeamTool(dom,app,toolId));grid.append(button);}
 }
 
 function openWorkspaceFor(dom, app, profileId, options = {}) {
@@ -4770,6 +4773,8 @@ async function boot() {
   const laminationStorage=productionSettingsStorage(app.storage,productionSettingsApi);
   app.productionStudio=createProductionStudio(()=>({storage:productionStorage,onClose:()=>{app.teamToolsOpen=true;renderAll(dom,app,{syncFields:false});dom.teamToolsHome?.focus();},onShare:(report,catalog)=>exportProduction(report,catalog),onDownload:app.mode==='native'?null:(report,catalog)=>exportProduction(report,catalog,true),onPrepareImages:(report,catalog)=>createProductionImages(report,catalog),messageForReport:productionShareMessage,onShareImages:shareProductionImages,onDownloadImages:downloadProductionImages}));
   document.getElementById('open-production').addEventListener('click',()=>launchTeamTool(dom,app,'production'));
+  app.shiftLogbook=createShiftLogbook(()=>({storage:productionStorage,api:shiftLogbookApi,openSupervisorLogin:continuation=>app.cloud?.openSupervisorLogin(continuation)}));
+  document.getElementById('open-logbook').addEventListener('click',()=>launchTeamTool(dom,app,'logbook'));
   app.loomsStudio=createLoomStudio(()=>({storage:loomStorage,sharing:app.cloud?.loomSharing,photos:loomPhotos,openSupervisorLogin:()=>app.cloud?.openSupervisorLogin(),openAdminLogin:()=>app.cloud?.openAdmin(),canConfigure:()=>app.cloud?.canConfigureLooms()===true,getRoster:plantId=>app.cloud.readLoomRoster(plantId),getRegistry:plantId=>app.cloud.readRegistry(plantId)}));
   document.getElementById('open-looms').addEventListener('click',()=>launchTeamTool(dom,app,'looms'));
   app.laminationStudio=createLaminationStudio(()=>({storage:laminationStorage}));

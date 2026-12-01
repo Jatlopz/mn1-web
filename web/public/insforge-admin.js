@@ -82,6 +82,15 @@ export const assignmentBoard = Object.freeze({
   async grant(email,allowed){return unwrap(await api().database.rpc('st_board_grant',{p_email:email,p_allowed:allowed}));},
 });
 
+// La bitácora reutiliza la sesión y autorización del mural, pero guarda publicaciones inmutables.
+export const shiftLogbookApi=Object.freeze({
+ async identity(){return assignmentBoard.identity();},
+ async feed(offset=0){return unwrap(await api().database.rpc('st_logbook_feed',{p_offset:offset}));},
+ async publish(id,draft){return unwrap(await api().database.rpc('st_logbook_publish',{
+  p_id:id,p_date:draft.date,p_shift:draft.shift,p_entries:draft.entries,
+ }));},
+});
+
 export const personnelCatalog = Object.freeze({
   async read(plantId) { return unwrap(await api().database.rpc('st_staff_read', {p_plant:plantId})); },
   async save(draft) { return unwrap(await api().database.rpc('st_staff_save', {p_id:draft.id,p_expected:draft.revision,p_plant:draft.plantId,p_name:draft.name,p_code:draft.code,p_active:draft.active,p_process_codes:draft.processes})); },

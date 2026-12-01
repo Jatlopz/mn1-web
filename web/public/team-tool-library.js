@@ -23,6 +23,8 @@ export function syncToolAvailability(root,team) {
   if(looms)looms.hidden=!isToolEnabledForTeam('looms',team);
   const production=root.getElementById('production-tools-section');
   if(production)production.hidden=!isToolEnabledForTeam('production',team);
+  const logbook=root.getElementById('logbook-tools-section');
+  if(logbook)logbook.hidden=!isToolEnabledForTeam('logbook',team);
   const lamination=root.getElementById('lamination-tools-section');
   if(lamination)lamination.hidden=!isToolEnabledForTeam('lamination',team);
   for(const input of root.querySelectorAll('[data-shortcut]')) {

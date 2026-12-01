@@ -6,7 +6,7 @@ import {build as bundle} from 'esbuild';
 const INSFORGE_SDK_PATH=fileURLToPath(import.meta.resolve('@insforge/sdk'));
 const XLSX_PATH=fileURLToPath(import.meta.resolve('xlsx'));
 
-const MODULES = ['production-settings.js','insforge-admin.js','theme-bootstrap.js','team-carousel.js','corporate-board.js','creator-info.js','idea-attachment.js','desktop-install.js','loom-photos.js','looms-model.js','loom-target-import.js','looms-studio.js','lamination-model.js','lamination-studio.js','registry-model.js','registry-admin.js','staff-admin.js','iso-calendar.js','team-tool-library.js','plant-catalog.js','production-model.js','production-pdf.js','production-studio.js','themes.js','cloud-client.js','cloud-model.js','cloud-workspace.js','app.js','meeting-report.js','bridge.js','profiles.js','renderer.js','starter-templates.js','storage.js','voice.js'];
+const MODULES = ['production-settings.js','insforge-admin.js','theme-bootstrap.js','team-carousel.js','corporate-board.js','creator-info.js','idea-attachment.js','desktop-install.js','loom-photos.js','looms-model.js','loom-target-import.js','looms-studio.js','shift-logbook-model.js','shift-logbook.js','lamination-model.js','lamination-studio.js','registry-model.js','registry-admin.js','staff-admin.js','iso-calendar.js','team-tool-library.js','plant-catalog.js','production-model.js','production-pdf.js','production-studio.js','themes.js','cloud-client.js','cloud-model.js','cloud-workspace.js','app.js','meeting-report.js','bridge.js','profiles.js','renderer.js','starter-templates.js','storage.js','voice.js'];
 const LOCAL_IMPORT = /from\s+(['"])\.\/([A-Za-z0-9_-]+\.js)\1/g;
 const MAX_STARTER_IMAGE_BYTES = 4 * 1024 * 1024;
 const THEME_TEXTURES = Object.freeze([
@@ -108,12 +108,17 @@ const COMPAT_0528 = Object.freeze([
   'looms-studio.5af059b890460ee7.js',
   'styles.3e6cc9fbe28fc7a4.css',
 ]);
-export const COMPAT_ASSETS = Object.freeze([...COMPAT_0523,...COMPAT_0524,...COMPAT_0525,...COMPAT_0526,...COMPAT_0527,...COMPAT_0528]);
+const COMPAT_0529 = Object.freeze([
+  'app.ee1a12689cba43ed.js',
+  'styles.107790e6d490e028.css',
+]);
+export const COMPAT_ASSETS = Object.freeze([...COMPAT_0523,...COMPAT_0524,...COMPAT_0525,...COMPAT_0526,...COMPAT_0527,...COMPAT_0528,...COMPAT_0529]);
 const COMPAT_0524_SET = new Set(COMPAT_0524);
 const COMPAT_0525_SET = new Set(COMPAT_0525);
 const COMPAT_0526_SET = new Set(COMPAT_0526);
 const COMPAT_0527_SET = new Set(COMPAT_0527);
 const COMPAT_0528_SET = new Set(COMPAT_0528);
+const COMPAT_0529_SET = new Set(COMPAT_0529);
 const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 // Metadatos aprobados en docs/STARTER-IMAGES.json. Se fijan aquí para que el empaquetado
 // no dependa de un JSON móvil y sólo pueda publicar estas dos imágenes.
@@ -242,7 +247,7 @@ export async function buildSite(source, destination) {
   const workbookBundle = await bundle({entryPoints:[path.join(source,'loom-target-import.js')],bundle:true,write:false,format:'esm',platform:'browser',target:'es2020',minify:true,alias:{xlsx:XLSX_PATH}});
   sourceFiles['loom-target-import.js'] = workbookBundle.outputFiles[0].text;
   const htmlSource = await readFile(path.join(source, 'index.html'), 'utf8');
-  const css = await readFile(path.join(source, 'styles.css'), 'utf8')+'\n'+await readFile(path.join(source, 'production.css'), 'utf8')+'\n'+await readFile(path.join(source, 'looms.css'), 'utf8')+'\n'+await readFile(path.join(source, 'premium.css'), 'utf8')+'\n'+await readFile(path.join(source, 'corporate-board.css'), 'utf8')+'\n'+await readFile(path.join(source, 'team-carousel.css'), 'utf8');
+  const css = await readFile(path.join(source, 'styles.css'), 'utf8')+'\n'+await readFile(path.join(source, 'production.css'), 'utf8')+'\n'+await readFile(path.join(source, 'looms.css'), 'utf8')+'\n'+await readFile(path.join(source, 'shift-logbook.css'), 'utf8')+'\n'+await readFile(path.join(source, 'premium.css'), 'utf8')+'\n'+await readFile(path.join(source, 'corporate-board.css'), 'utf8')+'\n'+await readFile(path.join(source, 'team-carousel.css'), 'utf8');
   const version = JSON.parse(await readFile(path.join(source, 'version.json'), 'utf8'));
   if (version.protocol !== 1 || !/^\d+\.\d+\.\d+$/.test(version.version)) throw new Error('Invalid version/protocol');
 
@@ -333,7 +338,9 @@ export async function buildSite(source, destination) {
   output['index.html'] = html;
   output[cssName] = css;
   for (const name of COMPAT_ASSETS) {
-    const release = COMPAT_0528_SET.has(name)
+    const release = COMPAT_0529_SET.has(name)
+      ? '0.5.29'
+      : COMPAT_0528_SET.has(name)
       ? '0.5.28'
       : COMPAT_0527_SET.has(name) ? '0.5.27'
       : COMPAT_0526_SET.has(name) ? '0.5.26'
