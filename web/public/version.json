@@ -1,6 +1,6 @@
 {
-  "version": "0.5.30",
+  "version": "0.5.31",
   "protocol": 1,
   "updated": "2026-12-01",
-  "notes": "Nueva Bitácora de turno con fecha y turno automáticos, supervisor autenticado, procesos configurables e historial compartido."
+  "notes": "Corrige el guardado de la Bitácora y permite preparar cada reporte como imagen de alta resolución para vista previa, descarga o compartir."
 }

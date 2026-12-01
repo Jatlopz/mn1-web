@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import {logbookTimingFor,logbookSupervisorName,createLogbookDraft,validateLogbookDraft} from '../public/shift-logbook-model.js';
+import {createLogbookImages,logbookImageFileName,logbookShareMessage} from '../public/shift-logbook-image.js';
 
 const local=(year,month,day,hour,minute=0)=>new Date(year,month-1,day,hour,minute);
 
@@ -41,4 +42,14 @@ test('rechaza turnos, fechas, filas duplicadas y texto fuera del límite',()=>{
  assert.throws(()=>validateLogbookDraft({...base,date:'01-12-2026'}),/fecha/i);
  assert.throws(()=>validateLogbookDraft({...base,entries:[...base.entries,...base.entries]}),/repetidos/i);
  assert.throws(()=>validateLogbookDraft({...base,entries:[{...base.entries[0],note:'x'.repeat(2001)}]}),/2000/);
+});
+
+test('genera el reporte de bitácora como PNG de alta resolución sin mutar el historial',()=>{
+ const report={report_date:'2026-12-01',shift:'A',supervisor_name:'Supervisora Ficticia',entries:[{name:'Telares',active:true,note:'Producción estable durante el turno.'},{name:'Extrusión',active:false,note:''}]};
+ const before=JSON.stringify(report),canvases=[],texts=[];
+ const createCanvas=()=>{const canvas={width:0,height:0,getContext:()=>({fillRect(){},fillText(text){texts.push(String(text));},measureText:text=>({width:String(text).length*14}),beginPath(){},moveTo(){},lineTo(){},stroke(){}}),toDataURL:()=> 'data:image/png;base64,AAAA'};canvases.push(canvas);return canvas;};
+ const images=createLogbookImages(report,{createCanvas});
+ assert.equal(images.length,1);assert.match(images[0].dataUrl,/^data:image\/png/);assert.equal(canvases.at(-1).width,1600);assert.equal(canvases.at(-1).height,2200);assert.ok(texts.includes('Telares'));assert.ok(texts.includes('Inactivo'));assert.equal(JSON.stringify(report),before);
+ assert.equal(logbookImageFileName(report),'bitacora-turno-a-2026-12-01.png');
+ assert.match(logbookShareMessage(report,new Date(2026,11,1,19)),/^Buenas noches/);
 });

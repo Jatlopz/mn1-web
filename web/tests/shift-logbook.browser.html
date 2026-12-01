@@ -21,7 +21,7 @@
   const services={
     storage:{getText:async()=>JSON.stringify(defaultCatalog('sacos'))},
     api:{identity:async()=>identity,feed:async()=>({reports,more:false,identity:{email:identity.email,name:'Joel Triminio'}}),publish:async()=>({ok:true})},
-    openSupervisorLogin:async continuation=>continuation?.(),
+    shareImages:async()=> 'Selector simulado.',downloadImages:async()=> 'Descarga simulada.',openSupervisorLogin:async continuation=>continuation?.(),
   };
   const studio=createShiftLogbook(()=>services,{root:document,now:()=>new Date(2026,11,1,10,30)});
   await studio.open({id:'indestructibles',name:'Los Indestructibles',plantId:'sacos'});
@@ -30,7 +30,9 @@
   const supervisor=document.querySelector('.shift-logbook-meta-card strong')?.textContent;
   const switches=document.querySelectorAll('[role=switch]').length;
   const history=document.querySelectorAll('.shift-logbook-report').length;
-  document.title=date==='2026-12-01'&&shift==='A'&&supervisor==='Joel Triminio'&&switches>=2&&history===1?'PASS · Bitácora de turno':'FAIL · Bitácora de turno';
+  const prepare=[...document.querySelectorAll('button')].find(button=>button.textContent==='Preparar imagen');prepare?.click();
+  const imageDialog=document.querySelector('.shift-logbook-image-dialog');const imageButtons=[...imageDialog.querySelectorAll('.shift-logbook-image-actions button')].map(button=>button.textContent).join('|');
+  document.title=date==='2026-12-01'&&shift==='A'&&supervisor==='Joel Triminio'&&switches>=2&&history===1&&imageDialog.open&&imageButtons==='Vista previa|Descargar|Compartir'?'PASS · Bitácora de turno':'FAIL · Bitácora de turno';
 </script>
 </body>
 </html>
