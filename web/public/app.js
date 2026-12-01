@@ -3,6 +3,7 @@ import {productionSettingsStorage} from './production-settings.js';
 import {productionSettingsApi,loomPhotos,shiftLogbookApi} from './insforge-admin.js';
 import {createLoomStudio} from './looms-studio.js';
 import {createShiftLogbook} from './shift-logbook.js';
+import {logbookImageFileName} from './shift-logbook-image.js';
 import {installIsoCalendar} from './iso-calendar.js';
 import {createLaminationStudio} from './lamination-studio.js';
 import {createTeamToolLibrary,syncToolAvailability} from './team-tool-library.js';
@@ -4768,12 +4769,28 @@ async function boot() {
     }
     const files=reportImageFiles(images,report);for(const file of files){const url=URL.createObjectURL(file),link=document.createElement('a');link.href=url;link.download=file.name;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);}return 'Descargas solicitadas por separado. Si el navegador lo pide, permite las descargas múltiples.';
   };
+  const logbookImageFiles=(images,report)=>images.map((image,index)=>{const raw=atob(image.dataUrl.split(',')[1]),bytes=Uint8Array.from(raw,c=>c.charCodeAt(0));return new File([bytes],logbookImageFileName(report,index+1,images.length),{type:'image/png'});});
+  const shareLogbookImages=async(images,report,message)=>{
+    if(app.mode==='native'){
+      if(!app.capabilitySet.has(CAPABILITIES.SHARE_PNGS))throw Error('Compartir la bitácora requiere una actualización de la app. Entra a Ajustes → Actualizaciones.');
+      const result=await app.bridge.request('SHARE_PNGS',{images:images.map(image=>image.dataUrl),message},{timeoutMs:MN1_LIMITS.SHARE_PNG_TIMEOUT_MS});if(!result.ok)throw Error(result.message);return result.message;
+    }
+    const files=logbookImageFiles(images,report);if(!navigator.share||!navigator.canShare?.({files}))throw Error('Este navegador no permite compartir archivos. Usa Descargar y adjunta las imágenes en WhatsApp.');
+    await navigator.share({files,text:message,title:'Bitácora de turno'});return 'Selector cerrado. Confirma el envío en WhatsApp.';
+  };
+  const downloadLogbookImages=async(images,report)=>{
+    if(app.mode==='native'){
+      if(!app.capabilitySet.has(CAPABILITIES.SAVE_PNGS))throw Error('Descargar la bitácora requiere una actualización de la app. Entra a Ajustes → Actualizaciones.');
+      const result=await app.bridge.request('SAVE_PNGS',{images:images.map(image=>image.dataUrl)},{timeoutMs:MN1_LIMITS.SHARE_PNG_TIMEOUT_MS});if(!result.ok)throw Error(result.message);return result.message;
+    }
+    for(const file of logbookImageFiles(images,report)){const url=URL.createObjectURL(file),link=document.createElement('a');link.href=url;link.download=file.name;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);}return 'Descarga preparada. Si son varias páginas, permite las descargas múltiples.';
+  };
   const productionStorage=productionSettingsStorage(app.storage,productionSettingsApi);
   const loomStorage=productionSettingsStorage(app.storage,productionSettingsApi);
   const laminationStorage=productionSettingsStorage(app.storage,productionSettingsApi);
   app.productionStudio=createProductionStudio(()=>({storage:productionStorage,onClose:()=>{app.teamToolsOpen=true;renderAll(dom,app,{syncFields:false});dom.teamToolsHome?.focus();},onShare:(report,catalog)=>exportProduction(report,catalog),onDownload:app.mode==='native'?null:(report,catalog)=>exportProduction(report,catalog,true),onPrepareImages:(report,catalog)=>createProductionImages(report,catalog),messageForReport:productionShareMessage,onShareImages:shareProductionImages,onDownloadImages:downloadProductionImages}));
   document.getElementById('open-production').addEventListener('click',()=>launchTeamTool(dom,app,'production'));
-  app.shiftLogbook=createShiftLogbook(()=>({storage:productionStorage,api:shiftLogbookApi,openSupervisorLogin:continuation=>app.cloud?.openSupervisorLogin(continuation)}));
+  app.shiftLogbook=createShiftLogbook(()=>({storage:productionStorage,api:shiftLogbookApi,shareImages:shareLogbookImages,downloadImages:downloadLogbookImages,openSupervisorLogin:continuation=>app.cloud?.openSupervisorLogin(continuation)}));
   document.getElementById('open-logbook').addEventListener('click',()=>launchTeamTool(dom,app,'logbook'));
   app.loomsStudio=createLoomStudio(()=>({storage:loomStorage,sharing:app.cloud?.loomSharing,photos:loomPhotos,openSupervisorLogin:()=>app.cloud?.openSupervisorLogin(),openAdminLogin:()=>app.cloud?.openAdmin(),canConfigure:()=>app.cloud?.canConfigureLooms()===true,getRoster:plantId=>app.cloud.readLoomRoster(plantId),getRegistry:plantId=>app.cloud.readRegistry(plantId)}));
   document.getElementById('open-looms').addEventListener('click',()=>launchTeamTool(dom,app,'looms'));

@@ -6,7 +6,7 @@ import {build as bundle} from 'esbuild';
 const INSFORGE_SDK_PATH=fileURLToPath(import.meta.resolve('@insforge/sdk'));
 const XLSX_PATH=fileURLToPath(import.meta.resolve('xlsx'));
 
-const MODULES = ['production-settings.js','insforge-admin.js','theme-bootstrap.js','team-carousel.js','corporate-board.js','creator-info.js','idea-attachment.js','desktop-install.js','loom-photos.js','looms-model.js','loom-target-import.js','looms-studio.js','shift-logbook-model.js','shift-logbook.js','lamination-model.js','lamination-studio.js','registry-model.js','registry-admin.js','staff-admin.js','iso-calendar.js','team-tool-library.js','plant-catalog.js','production-model.js','production-pdf.js','production-studio.js','themes.js','cloud-client.js','cloud-model.js','cloud-workspace.js','app.js','meeting-report.js','bridge.js','profiles.js','renderer.js','starter-templates.js','storage.js','voice.js'];
+const MODULES = ['production-settings.js','insforge-admin.js','theme-bootstrap.js','team-carousel.js','corporate-board.js','creator-info.js','idea-attachment.js','desktop-install.js','loom-photos.js','looms-model.js','loom-target-import.js','looms-studio.js','shift-logbook-model.js','shift-logbook-image.js','shift-logbook.js','lamination-model.js','lamination-studio.js','registry-model.js','registry-admin.js','staff-admin.js','iso-calendar.js','team-tool-library.js','plant-catalog.js','production-model.js','production-pdf.js','production-studio.js','themes.js','cloud-client.js','cloud-model.js','cloud-workspace.js','app.js','meeting-report.js','bridge.js','profiles.js','renderer.js','starter-templates.js','storage.js','voice.js'];
 const LOCAL_IMPORT = /from\s+(['"])\.\/([A-Za-z0-9_-]+\.js)\1/g;
 const MAX_STARTER_IMAGE_BYTES = 4 * 1024 * 1024;
 const THEME_TEXTURES = Object.freeze([
@@ -112,13 +112,19 @@ const COMPAT_0529 = Object.freeze([
   'app.ee1a12689cba43ed.js',
   'styles.107790e6d490e028.css',
 ]);
-export const COMPAT_ASSETS = Object.freeze([...COMPAT_0523,...COMPAT_0524,...COMPAT_0525,...COMPAT_0526,...COMPAT_0527,...COMPAT_0528,...COMPAT_0529]);
+const COMPAT_0530 = Object.freeze([
+  'app.560f1c3e83408678.js',
+  'shift-logbook.4f493b871b44b69b.js',
+  'styles.b88a80a4c56af570.css',
+]);
+export const COMPAT_ASSETS = Object.freeze([...COMPAT_0523,...COMPAT_0524,...COMPAT_0525,...COMPAT_0526,...COMPAT_0527,...COMPAT_0528,...COMPAT_0529,...COMPAT_0530]);
 const COMPAT_0524_SET = new Set(COMPAT_0524);
 const COMPAT_0525_SET = new Set(COMPAT_0525);
 const COMPAT_0526_SET = new Set(COMPAT_0526);
 const COMPAT_0527_SET = new Set(COMPAT_0527);
 const COMPAT_0528_SET = new Set(COMPAT_0528);
 const COMPAT_0529_SET = new Set(COMPAT_0529);
+const COMPAT_0530_SET = new Set(COMPAT_0530);
 const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 // Metadatos aprobados en docs/STARTER-IMAGES.json. Se fijan aquí para que el empaquetado
 // no dependa de un JSON móvil y sólo pueda publicar estas dos imágenes.
@@ -338,7 +344,9 @@ export async function buildSite(source, destination) {
   output['index.html'] = html;
   output[cssName] = css;
   for (const name of COMPAT_ASSETS) {
-    const release = COMPAT_0529_SET.has(name)
+    const release = COMPAT_0530_SET.has(name)
+      ? '0.5.30'
+      : COMPAT_0529_SET.has(name)
       ? '0.5.29'
       : COMPAT_0528_SET.has(name)
       ? '0.5.28'
