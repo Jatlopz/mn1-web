@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Bitácora de turno · prueba</title>
+  <link rel="stylesheet" href="../public/styles.css">
+  <link rel="stylesheet" href="../public/shift-logbook.css">
+</head>
+<body>
+<script type="module">
+  import {createShiftLogbook} from '../public/shift-logbook.js';
+  import {defaultCatalog} from '../public/plant-catalog.js';
+
+  const identity={id:'supervisor-fixture',email:'joel.triminio@plastinova.hn',profile:{name:'Joel Triminio'}};
+  const reports=[{
+    id:'00000000-0000-4000-8000-000000000001',report_date:'2026-12-01',shift:'A',
+    supervisor_name:'Joel Triminio',supervisor_email:identity.email,created_at:'2026-12-01T14:15:00Z',
+    entries:[{id:'extrusion',name:'Extrusión',active:false,note:''},{id:'looms',name:'Telares',active:true,note:'Todos los telares trabajando normalmente.'}]
+  }];
+  const services={
+    storage:{getText:async()=>JSON.stringify(defaultCatalog('sacos'))},
+    api:{identity:async()=>identity,feed:async()=>({reports,more:false,identity:{email:identity.email,name:'Joel Triminio'}}),publish:async()=>({ok:true})},
+    openSupervisorLogin:async continuation=>continuation?.(),
+  };
+  const studio=createShiftLogbook(()=>services,{root:document,now:()=>new Date(2026,11,1,10,30)});
+  await studio.open({id:'indestructibles',name:'Los Indestructibles',plantId:'sacos'});
+  const date=document.querySelector('input[type=date]')?.value;
+  const shift=document.querySelector('select')?.value;
+  const supervisor=document.querySelector('.shift-logbook-meta-card strong')?.textContent;
+  const switches=document.querySelectorAll('[role=switch]').length;
+  const history=document.querySelectorAll('.shift-logbook-report').length;
+  document.title=date==='2026-12-01'&&shift==='A'&&supervisor==='Joel Triminio'&&switches>=2&&history===1?'PASS · Bitácora de turno':'FAIL · Bitácora de turno';
+</script>
+</body>
+</html>
