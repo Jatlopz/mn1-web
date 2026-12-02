@@ -1,6 +1,6 @@
 {
   "name": "@mn1/web",
-  "version": "0.5.43",
+  "version": "0.5.44",
   "private": true,
   "type": "module",
   "description": "Frontend web de SuperTools y control administrativo aislado en InsForge.",

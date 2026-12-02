@@ -1,6 +1,6 @@
 {
-  "version": "0.5.43",
+  "version": "0.5.44",
   "protocol": 1,
   "updated": "2026-12-02",
-  "notes": "Corrige el acceso de administrador en Android: muestra el login de inmediato cuando falta la sesión."
+  "notes": "Separa la bitácora móvil en muro de publicaciones y pantalla de nueva bitácora, conservando borradores y edición."
 }
