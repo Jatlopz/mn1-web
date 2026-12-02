@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import {logbookTimingFor,logbookSupervisorName,createLogbookDraft,validateLogbookDraft} from '../public/shift-logbook-model.js';
+import {logbookTimingFor,logbookSupervisorName,createLogbookDraft,restoreLogbookDraft,validateLogbookDraft} from '../public/shift-logbook-model.js';
 import {createLogbookImages,logbookImageFileName,logbookShareMessage} from '../public/shift-logbook-image.js';
 
 const local=(year,month,day,hour,minute=0)=>new Date(year,month-1,day,hour,minute);
@@ -42,6 +42,19 @@ test('rechaza turnos, fechas, filas duplicadas y texto fuera del límite',()=>{
  assert.throws(()=>validateLogbookDraft({...base,date:'01-12-2026'}),/fecha/i);
  assert.throws(()=>validateLogbookDraft({...base,entries:[...base.entries,...base.entries]}),/repetidos/i);
  assert.throws(()=>validateLogbookDraft({...base,entries:[{...base.entries[0],note:'x'.repeat(2001)}]}),/2000/);
+});
+
+test('recupera un borrador incompleto sin aceptar nombres ni identidad guardados',()=>{
+ const current=createLogbookDraft({now:local(2026,12,2,8),supervisor:{email:'nueva@fixture.invalid',profile:{name:'Nueva Supervisora'}},processes:[{id:'looms',name:'Telares actualizados'},{id:'other',name:'Otros'}]});
+ const saved={version:1,date:'2026-12-01',shift:'C',entries:[{id:'looms',name:'Nombre antiguo',active:false,note:'Pendiente de revisar.'}]};
+ const restored=restoreLogbookDraft(current,saved);
+ assert.equal(restored.supervisorEmail,'nueva@fixture.invalid');
+ assert.equal(restored.entries[0].name,'Telares actualizados');
+ assert.equal(restored.entries[0].note,'Pendiente de revisar.');
+ assert.equal(restored.entries[0].active,false);
+ assert.equal(restored.entries[1].note,'');
+ assert.equal(restored.shift,'C');
+ assert.equal(restoreLogbookDraft(current,{...saved,entries:[{...saved.entries[0],note:'x'.repeat(2001)}]}),null);
 });
 
 test('genera el reporte de bitácora como PNG de alta resolución sin mutar el historial',()=>{

@@ -31,6 +31,14 @@ export function createLogbookDraft({now=new Date(),supervisor=null,processes=[]}
  return {...timing,supervisorEmail:clean(supervisor?.email,254).toLocaleLowerCase('es'),supervisorName:logbookSupervisorName(supervisor),entries:processes.map(row=>({id:row.id,name:clean(row.name,120),active:true,note:''}))};
 }
 
+/** Restore editable fields only; process names and supervisor identity come from current data. */
+export function restoreLogbookDraft(current,saved){
+ if(saved?.version!==1||!/^\d{4}-\d{2}-\d{2}$/.test(saved.date)||!Number.isFinite(Date.parse(saved.date+'T12:00:00'))||!SHIFTS.has(saved.shift)||!Array.isArray(saved.entries)||saved.entries.length>40)return null;
+ const entries=new Map();
+ for(const row of saved.entries){if(!idPattern.test(String(row?.id??''))||typeof row.active!=='boolean'||typeof row.note!=='string'||row.note.length>2000||entries.has(row.id))return null;entries.set(row.id,row);}
+ return {...current,date:saved.date,shift:saved.shift,entries:current.entries.map(row=>{const savedRow=entries.get(row.id);return savedRow?{...row,active:savedRow.active,note:savedRow.note}:row;})};
+}
+
 export function validateLogbookDraft(value){
  const date=String(value?.date??'');if(!/^\d{4}-(0[1-9]|1[0-2])-([012]\d|3[01])$/.test(date)||!Number.isFinite(Date.parse(date+'T12:00:00')))throw Error('Revisa la fecha de la bitácora.');
  const shift=String(value?.shift??'');if(!SHIFTS.has(shift))throw Error('Selecciona un turno válido.');
