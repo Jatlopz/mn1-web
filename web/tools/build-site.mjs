@@ -133,7 +133,10 @@ const COMPAT_0533 = Object.freeze([
 const COMPAT_0534 = Object.freeze([
   'styles.5b3aab5a54de6deb.css',
 ]);
-export const COMPAT_ASSETS = Object.freeze([...COMPAT_0523,...COMPAT_0524,...COMPAT_0525,...COMPAT_0526,...COMPAT_0527,...COMPAT_0528,...COMPAT_0529,...COMPAT_0530,...COMPAT_0531,...COMPAT_0532,...COMPAT_0533,...COMPAT_0534]);
+const COMPAT_0535 = Object.freeze([
+  'styles.43407ba9e3faabd8.css',
+]);
+export const COMPAT_ASSETS = Object.freeze([...COMPAT_0523,...COMPAT_0524,...COMPAT_0525,...COMPAT_0526,...COMPAT_0527,...COMPAT_0528,...COMPAT_0529,...COMPAT_0530,...COMPAT_0531,...COMPAT_0532,...COMPAT_0533,...COMPAT_0534,...COMPAT_0535]);
 const COMPAT_0524_SET = new Set(COMPAT_0524);
 const COMPAT_0525_SET = new Set(COMPAT_0525);
 const COMPAT_0526_SET = new Set(COMPAT_0526);
@@ -145,6 +148,7 @@ const COMPAT_0531_SET = new Set(COMPAT_0531);
 const COMPAT_0532_SET = new Set(COMPAT_0532);
 const COMPAT_0533_SET = new Set(COMPAT_0533);
 const COMPAT_0534_SET = new Set(COMPAT_0534);
+const COMPAT_0535_SET = new Set(COMPAT_0535);
 const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 // Metadatos aprobados en docs/STARTER-IMAGES.json. Se fijan aquí para que el empaquetado
 // no dependa de un JSON móvil y sólo pueda publicar estas dos imágenes.
@@ -364,7 +368,9 @@ export async function buildSite(source, destination) {
   output['index.html'] = html;
   output[cssName] = css;
   for (const name of COMPAT_ASSETS) {
-    const release = COMPAT_0534_SET.has(name)
+    const release = COMPAT_0535_SET.has(name)
+      ? '0.5.35'
+      : COMPAT_0534_SET.has(name)
       ? '0.5.34'
       : COMPAT_0533_SET.has(name)
       ? '0.5.33'
