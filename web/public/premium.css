@@ -2490,6 +2490,67 @@
 :root[data-theme] .transparency-control small{color:var(--text-muted)}
 @media(prefers-reduced-transparency:reduce),(prefers-contrast:more){:root[data-theme] :is(.plant-card,.tools-category,.profile-card-wrap:not([data-has-cover=true]) .profile-card,.idea-card,.admin-welcome,.admin-overview,.admin-team-card,.registry-process,.registry-overview,.prod-process,.prod-efficiency-card,.dialog,.prod-catalog-dialog,.registry-editor,.tool-drawer){background:var(--ui-panel)}}
 @media(forced-colors:active){:root[data-theme] :is(.wallpaper-option,.plant-card,.tools-category,.profile-card-wrap:not([data-has-cover=true]) .profile-card,.idea-card,.admin-welcome,.admin-overview,.admin-team-card,.registry-process,.registry-overview,.prod-process,.prod-efficiency-card,.dialog,.prod-catalog-dialog,.registry-editor,.tool-drawer){background:Canvas;color:CanvasText;border-color:ButtonText}:root[data-theme] .wallpaper-option[aria-pressed=true]{outline:2px solid Highlight}}
+
+/* Theme-native tool insignias: detailed enough to identify at a glance, while every
+   pigment continues to derive from the active theme rather than fixed brand colors. */
+:root[data-theme] .tool-icon{
+ --tool-color:var(--lime);
+ --tool-color-2:color-mix(in srgb,var(--lime) 54%,var(--text));
+ --tool-ink:color-mix(in srgb,var(--text) 90%,var(--lime));
+ position:relative;
+ display:inline-grid;
+ place-items:center;
+ width:52px;
+ height:52px;
+ flex:0 0 52px;
+ border:1px solid color-mix(in srgb,var(--tool-color) 42%,var(--glass-edge));
+ border-radius:17px;
+ color:var(--tool-color);
+ background:
+  radial-gradient(circle at 28% 18%,color-mix(in srgb,var(--tool-color-2) 34%,transparent),transparent 45%),
+  linear-gradient(145deg,color-mix(in srgb,var(--ui-panel) 74%,var(--tool-color) 26%),color-mix(in srgb,var(--ui-inset) 90%,transparent));
+ box-shadow:inset 0 1px color-mix(in srgb,var(--text) 22%,transparent),inset 0 -10px 24px color-mix(in srgb,var(--tool-color) 9%,transparent),0 8px 22px #0003,0 0 20px color-mix(in srgb,var(--tool-color) 12%,transparent);
+ overflow:hidden;
+ isolation:isolate;
+ transition:border-color 160ms ease,box-shadow 160ms ease,transform 140ms cubic-bezier(.23,1,.32,1)
+}
+:root[data-theme] .tool-icon::after{
+ content:'';
+ position:absolute;
+ inset:4px 7px auto;
+ height:34%;
+ border-radius:12px 12px 50% 50%;
+ background:linear-gradient(180deg,color-mix(in srgb,var(--text) 20%,transparent),transparent);
+ opacity:.65;
+ pointer-events:none
+}
+:root[data-theme] .tool-icon svg{position:relative;z-index:1;width:43px;height:43px;display:block;overflow:visible;filter:drop-shadow(0 3px 5px #0005)}
+:root[data-theme] .tool-icon__plate{fill:currentColor;opacity:.12}
+:root[data-theme] .tool-icon__solid{fill:currentColor;stroke:color-mix(in srgb,currentColor 72%,var(--tool-ink));stroke-width:1.3;stroke-linejoin:round}
+:root[data-theme] .tool-icon__soft{fill:var(--tool-color-2);opacity:.7;stroke:var(--tool-ink);stroke-width:1.15}
+:root[data-theme] :is(.tool-icon__line,.tool-icon__detail,.tool-icon__spark,.tool-icon__soft-line){fill:none;stroke-linecap:round;stroke-linejoin:round}
+:root[data-theme] .tool-icon__line{stroke:var(--tool-ink);stroke-width:2}
+:root[data-theme] .tool-icon__detail{stroke:var(--tool-ink);stroke-width:1.8}
+:root[data-theme] .tool-icon__spark{stroke:var(--tool-color-2);stroke-width:2.2}
+:root[data-theme] .tool-icon__soft-line{stroke:var(--tool-color-2);stroke-width:2.4;opacity:.85}
+:root[data-theme] .tool-icon--announcement{--tool-color:var(--lime);--tool-color-2:color-mix(in srgb,var(--lime) 62%,var(--text))}
+:root[data-theme] .tool-icon--report{--tool-color:color-mix(in srgb,var(--lime) 72%,var(--text));--tool-color-2:var(--text)}
+:root[data-theme] .tool-icon--production{--tool-color:color-mix(in srgb,var(--lime) 82%,var(--focus));--tool-color-2:color-mix(in srgb,var(--text) 76%,var(--lime))}
+:root[data-theme] .tool-icon--logbook{--tool-color:color-mix(in srgb,var(--lime) 58%,var(--text));--tool-color-2:color-mix(in srgb,var(--lime) 28%,var(--text))}
+:root[data-theme] .tool-icon--lamination{--tool-color:color-mix(in srgb,var(--lime) 68%,var(--text-muted));--tool-color-2:color-mix(in srgb,var(--text) 84%,var(--lime))}
+:root[data-theme] .tool-icon--looms{--tool-color:color-mix(in srgb,var(--lime) 88%,var(--text));--tool-color-2:color-mix(in srgb,var(--lime) 42%,var(--text))}
+:root[data-theme] .report-entry>.tool-icon{width:52px;height:52px;flex-basis:52px}
+:root[data-theme] .report-entry:hover>.tool-icon{border-color:color-mix(in srgb,var(--tool-color) 70%,var(--glass-edge));box-shadow:inset 0 1px color-mix(in srgb,var(--text) 28%,transparent),0 8px 24px #0004,0 0 24px color-mix(in srgb,var(--tool-color) 22%,transparent)}
+:root[data-theme] .report-entry:active>.tool-icon{transform:scale(.96)}
+:root[data-theme] .team-shortcut{width:72px;height:72px;padding:5px;border-radius:22px}
+:root[data-theme] .team-shortcut .tool-icon{width:62px;height:62px;flex-basis:62px;border-radius:20px}
+:root[data-theme] .team-shortcut .tool-icon svg{width:50px;height:50px}
+:root[data-theme] .team-shortcut:hover{transform:none;color:var(--text)}
+:root[data-theme] .team-shortcut:hover .tool-icon{border-color:color-mix(in srgb,var(--tool-color) 72%,var(--glass-edge));box-shadow:inset 0 1px color-mix(in srgb,var(--text) 30%,transparent),0 10px 26px #0005,0 0 28px color-mix(in srgb,var(--tool-color) 24%,transparent)}
+:root[data-theme] .team-shortcut:active{transform:scale(.97)}
+@media(max-width:420px){:root[data-theme] .team-shortcuts{gap:12px}:root[data-theme] .team-shortcut{width:62px;height:62px}:root[data-theme] .team-shortcut .tool-icon{width:56px;height:56px;flex-basis:56px}:root[data-theme] .team-shortcut .tool-icon svg{width:45px;height:45px}}
+@media(prefers-reduced-motion:reduce){:root[data-theme] .tool-icon,:root[data-theme] .team-shortcut{transition:none!important}}
+@media(forced-colors:active){:root[data-theme] .tool-icon{background:Canvas;border-color:ButtonText;color:ButtonText;box-shadow:none}:root[data-theme] .tool-icon::after{display:none}}
 /* Airier interface: icons remain free, groups use spacing rather than nested frames.
    Field boundaries and keyboard-only focus indicators remain visible. */
 :root[data-theme] :is(.about-button,.admin-entry,.admin-icon-button,.team-settings>summary,.dialog-close,.dialog-head .dialog-close){background:transparent;border-color:transparent;box-shadow:none;color:var(--lime)}
