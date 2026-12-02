@@ -146,7 +146,13 @@ const COMPAT_0537 = Object.freeze([
   'styles.16288992594fd3f3.css',
   'tool-icons.8311053a7f1d9689.js',
 ]);
-export const COMPAT_ASSETS = Object.freeze([...COMPAT_0523,...COMPAT_0524,...COMPAT_0525,...COMPAT_0526,...COMPAT_0527,...COMPAT_0528,...COMPAT_0529,...COMPAT_0530,...COMPAT_0531,...COMPAT_0532,...COMPAT_0533,...COMPAT_0534,...COMPAT_0535,...COMPAT_0536,...COMPAT_0537]);
+const COMPAT_0538 = Object.freeze([
+  'app.946426703d30f276.js',
+  'shift-logbook.1578c400bdfe6a0f.js',
+  'shift-logbook-model.1d6fc59c17d921a1.js',
+  'styles.10a149e02607a8f8.css',
+]);
+export const COMPAT_ASSETS = Object.freeze([...COMPAT_0523,...COMPAT_0524,...COMPAT_0525,...COMPAT_0526,...COMPAT_0527,...COMPAT_0528,...COMPAT_0529,...COMPAT_0530,...COMPAT_0531,...COMPAT_0532,...COMPAT_0533,...COMPAT_0534,...COMPAT_0535,...COMPAT_0536,...COMPAT_0537,...COMPAT_0538]);
 const COMPAT_0524_SET = new Set(COMPAT_0524);
 const COMPAT_0525_SET = new Set(COMPAT_0525);
 const COMPAT_0526_SET = new Set(COMPAT_0526);
@@ -161,6 +167,7 @@ const COMPAT_0534_SET = new Set(COMPAT_0534);
 const COMPAT_0535_SET = new Set(COMPAT_0535);
 const COMPAT_0536_SET = new Set(COMPAT_0536);
 const COMPAT_0537_SET = new Set(COMPAT_0537);
+const COMPAT_0538_SET = new Set(COMPAT_0538);
 const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 export const TOOL_ART = Object.freeze([
   {path:'tool-art/announcement.png',size:1477465,sha256:'5e56181825c0bcfe51d56461de314e295acdb394537f5d78e77a7bd28d9e2480'},
@@ -395,7 +402,9 @@ export async function buildSite(source, destination) {
   output['index.html'] = html;
   output[cssName] = css;
   for (const name of COMPAT_ASSETS) {
-    const release = COMPAT_0537_SET.has(name)
+    const release = COMPAT_0538_SET.has(name)
+      ? '0.5.38'
+      : COMPAT_0537_SET.has(name)
       ? '0.5.37'
       : COMPAT_0536_SET.has(name)
       ? '0.5.36'

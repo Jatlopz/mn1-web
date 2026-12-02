@@ -1,6 +1,6 @@
 {
-  "version": "0.5.38",
+  "version": "0.5.39",
   "protocol": 1,
   "updated": "2026-12-02",
-  "notes": "Utiliza ilustraciones tridimensionales de vidrio luminoso basadas en los iconos de referencia para las seis herramientas."
+  "notes": "Permite guardar y recuperar un borrador local de la bitácora antes de publicarla."
 }
