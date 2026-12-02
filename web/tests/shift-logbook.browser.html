@@ -31,11 +31,15 @@
   const metaLabels=[...document.querySelectorAll('.shift-logbook-meta-label')].map(label=>label.textContent);
   const switches=document.querySelectorAll('[role=switch]').length;
   const history=document.querySelectorAll('.shift-logbook-report').length;
+  const report=document.querySelector('.shift-logbook-report');
+  const startsClosed=report?.open===false;
+  report?.querySelector('summary')?.click();
+  const expands=report?.open===true&&report.querySelector('.shift-logbook-report-row')?.textContent.includes('Extrusión');
   const canEdit=[...document.querySelectorAll('.shift-logbook-report button')].some(button=>button.textContent==='Editar');
   const prepare=[...document.querySelectorAll('button')].find(button=>button.textContent==='Preparar imagen');prepare?.click();
   const imageDialog=document.querySelector('.shift-logbook-image-dialog');const imageButtons=[...imageDialog.querySelectorAll('.shift-logbook-image-actions button')].map(button=>button.textContent).join('|');
   const studioText=document.querySelector('.shift-logbook-root')?.textContent||'';
-  document.title=date==='2026-12-01'&&shift==='A'&&supervisor==='Joel Triminio'&&metaLabels.includes('Fecha')&&metaLabels.includes('Turno')&&!studioText.includes('Fecha automática')&&!studioText.includes('Turno detectado')&&switches>=2&&history===1&&canEdit&&imageDialog.open&&imageButtons==='Vista previa|Descargar|Compartir'?'PASS · Bitácora de turno':'FAIL · Bitácora de turno';
+  document.title=date==='2026-12-01'&&shift==='A'&&supervisor==='Joel Triminio'&&metaLabels.includes('Fecha')&&metaLabels.includes('Turno')&&!studioText.includes('Fecha automática')&&!studioText.includes('Turno detectado')&&switches>=2&&history===1&&startsClosed&&expands&&canEdit&&imageDialog.open&&imageButtons==='Vista previa|Descargar|Compartir'?'PASS · Bitácora de turno':'FAIL · Bitácora de turno';
 </script>
 </body>
 </html>
