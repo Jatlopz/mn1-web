@@ -1,6 +1,6 @@
 {
-  "version": "0.5.45",
+  "version": "0.5.46",
   "protocol": 1,
   "updated": "2026-12-02",
-  "notes": "Conserva la sesión de supervisor y administrador entre aperturas de la app hasta cerrar sesión o vencer la credencial del servidor."
+  "notes": "En Bitácora, Guardar borrador queda fijo arriba y Publicar al final de los procesos; se elimina Restablecer turno."
 }
