@@ -141,7 +141,12 @@ const COMPAT_0536 = Object.freeze([
   'styles.c74c87f4d98e8e82.css',
   'tool-icons.e5a121f07eeca143.js',
 ]);
-export const COMPAT_ASSETS = Object.freeze([...COMPAT_0523,...COMPAT_0524,...COMPAT_0525,...COMPAT_0526,...COMPAT_0527,...COMPAT_0528,...COMPAT_0529,...COMPAT_0530,...COMPAT_0531,...COMPAT_0532,...COMPAT_0533,...COMPAT_0534,...COMPAT_0535,...COMPAT_0536]);
+const COMPAT_0537 = Object.freeze([
+  'app.ffd4a074209d54bc.js',
+  'styles.16288992594fd3f3.css',
+  'tool-icons.8311053a7f1d9689.js',
+]);
+export const COMPAT_ASSETS = Object.freeze([...COMPAT_0523,...COMPAT_0524,...COMPAT_0525,...COMPAT_0526,...COMPAT_0527,...COMPAT_0528,...COMPAT_0529,...COMPAT_0530,...COMPAT_0531,...COMPAT_0532,...COMPAT_0533,...COMPAT_0534,...COMPAT_0535,...COMPAT_0536,...COMPAT_0537]);
 const COMPAT_0524_SET = new Set(COMPAT_0524);
 const COMPAT_0525_SET = new Set(COMPAT_0525);
 const COMPAT_0526_SET = new Set(COMPAT_0526);
@@ -155,7 +160,16 @@ const COMPAT_0533_SET = new Set(COMPAT_0533);
 const COMPAT_0534_SET = new Set(COMPAT_0534);
 const COMPAT_0535_SET = new Set(COMPAT_0535);
 const COMPAT_0536_SET = new Set(COMPAT_0536);
+const COMPAT_0537_SET = new Set(COMPAT_0537);
 const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+export const TOOL_ART = Object.freeze([
+  {path:'tool-art/announcement.png',size:1477465,sha256:'5e56181825c0bcfe51d56461de314e295acdb394537f5d78e77a7bd28d9e2480'},
+  {path:'tool-art/report.png',size:1734675,sha256:'daffc17b994aa1dd7ea4238fa5fd9c3635cf2e333be6874b9d861e2d9eed4518'},
+  {path:'tool-art/production.png',size:922388,sha256:'392abbe0c576bafdbcd9f8e203262721c6e74f5a80261fe5458d4ca482699d47'},
+  {path:'tool-art/logbook.png',size:1241316,sha256:'74056d1018219f530d0ff739b9f51e3828e5a526c5637b308928cec91ced2e8e'},
+  {path:'tool-art/lamination.png',size:1233823,sha256:'2a9dc3c1337a101eca61f82a5b2a3ef9f13e38d36c4147d8eb92f3ef087fd498'},
+  {path:'tool-art/looms.png',size:1289971,sha256:'4a1359c228dc9652bd5776cfd30d509f3a1a7c2ad84a456946e4bf68923ab9c6'},
+]);
 // Metadatos aprobados en docs/STARTER-IMAGES.json. Se fijan aquí para que el empaquetado
 // no dependa de un JSON móvil y sólo pueda publicar estas dos imágenes.
 export const STARTER_IMAGES = Object.freeze([
@@ -339,6 +353,13 @@ export async function buildSite(source, destination) {
 
   const sourceReal = await realpath(source);
   for (const image of STARTER_IMAGES) output[image.path] = await readStarterImage(source, sourceReal, image);
+  for (const art of TOOL_ART) {
+    const file=path.join(source,art.path),info=await lstat(file);
+    if(!info.isFile()||info.isSymbolicLink()||info.size!==art.size||info.size>2*1024*1024||!isWithin(await realpath(file),sourceReal))throw Error('Invalid tool art: '+art.path);
+    const bytes=await readFile(file);
+    if(!bytes.subarray(0,8).equals(PNG_SIGNATURE)||createHash('sha256').update(bytes).digest('hex')!==art.sha256)throw Error('Tool art integrity mismatch: '+art.path);
+    output[art.path]=bytes;
+  }
 
   for (const art of THEME_ART) output[art.path] = await readThemeArt(source, sourceReal, art);
   for (const texture of THEME_TEXTURES) {
@@ -374,7 +395,9 @@ export async function buildSite(source, destination) {
   output['index.html'] = html;
   output[cssName] = css;
   for (const name of COMPAT_ASSETS) {
-    const release = COMPAT_0536_SET.has(name)
+    const release = COMPAT_0537_SET.has(name)
+      ? '0.5.37'
+      : COMPAT_0536_SET.has(name)
       ? '0.5.36'
       : COMPAT_0535_SET.has(name)
       ? '0.5.35'
