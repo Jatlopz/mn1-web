@@ -18,7 +18,8 @@ test('cada ilustración usa tres colores propios armonizados con la paleta activ
  const css=await readFile(new URL('../public/premium.css',import.meta.url),'utf8');
  assert.match(css,/\.tool-icon--announcement/);
  assert.match(css,/\.tool-icon--looms/);
- assert.match(css,/color-mix\(in srgb,var\(--lime\)/);
+ assert.match(css,/tool-icon__gradient-white/);
+ assert.match(css,/tool-icon__gradient-deep/);
  assert.match(css,/--tool-a:/);
  assert.match(css,/--tool-b:/);
  assert.match(css,/--tool-c:/);
