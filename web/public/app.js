@@ -1,8 +1,9 @@
 import {createTeamCarousel,teamInitials} from './team-carousel.js';
 import {productionSettingsStorage} from './production-settings.js';
-import {productionSettingsApi,loomPhotos,shiftLogbookApi} from './insforge-admin.js';
+import {productionSettingsApi,loomPhotos,shiftLogbookApi,documentChecklistApi} from './insforge-admin.js';
 import {createLoomStudio} from './looms-studio.js';
 import {createShiftLogbook} from './shift-logbook.js';
+import {createDocumentChecklist} from './document-checklist.js';
 import {logbookImageFileName} from './shift-logbook-image.js';
 import {createToolIcon,installToolIcons} from './tool-icons.js';
 import {installIsoCalendar} from './iso-calendar.js';
@@ -702,6 +703,7 @@ export function handleAppBack(dom, app, root = document) {
   const teamSettings = root.getElementById('team-settings');
   if (teamSettings?.open) { teamSettings.open = false; teamSettings.querySelector('summary')?.focus(); return true; }
   if (app.productionStudio?.isOpen()) { void app.productionStudio.close(); return true; }
+  if (app.documentChecklist?.isOpen()) { app.documentChecklist.close(); return true; }
   if (app.shiftLogbook?.isOpen()) { app.shiftLogbook.close(); return true; }
   const admin=root.getElementById('admin-dashboard');if(admin&&!admin.hidden){root.getElementById('admin-close')?.click();return true;}
   const report = root.getElementById('report-studio');
@@ -4794,6 +4796,13 @@ async function boot() {
   document.getElementById('open-production').addEventListener('click',()=>launchTeamTool(dom,app,'production'));
   app.shiftLogbook=createShiftLogbook(()=>({storage:productionStorage,api:shiftLogbookApi,shareImages:shareLogbookImages,downloadImages:downloadLogbookImages,openSupervisorLogin:continuation=>app.cloud?.openSupervisorLogin(continuation)}));
   document.getElementById('open-logbook').addEventListener('click',()=>launchTeamTool(dom,app,'logbook'));
+  app.documentChecklist=createDocumentChecklist(documentChecklistApi);
+  const checklistButton=document.createElement('button');checklistButton.type='button';checklistButton.className='report-entry';checklistButton.id='open-document-checklist';
+  const checklistIcon=document.createElement('span');checklistIcon.className='document-checklist-entry-icon';checklistIcon.setAttribute('aria-hidden','true');checklistIcon.textContent='✓';
+  const checklistCopy=document.createElement('span');const checklistTitle=document.createElement('strong');checklistTitle.textContent='Entrega de documentos';const checklistHint=document.createElement('small');checklistHint.textContent='Checklist semanal compartido';checklistCopy.append(checklistTitle,checklistHint);
+  const checklistArrow=document.createElement('span');checklistArrow.setAttribute('aria-hidden','true');checklistArrow.textContent='↗';checklistButton.append(checklistIcon,checklistCopy,checklistArrow);
+  document.getElementById('logbook-tools-section').append(checklistButton);
+  checklistButton.addEventListener('click',()=>void app.documentChecklist.open());
   app.loomsStudio=createLoomStudio(()=>({storage:loomStorage,sharing:app.cloud?.loomSharing,photos:loomPhotos,openSupervisorLogin:()=>app.cloud?.openSupervisorLogin(),openAdminLogin:()=>app.cloud?.openAdmin(),canConfigure:()=>app.cloud?.canConfigureLooms()===true,getRoster:plantId=>app.cloud.readLoomRoster(plantId),getRegistry:plantId=>app.cloud.readRegistry(plantId)}));
   document.getElementById('open-looms').addEventListener('click',()=>launchTeamTool(dom,app,'looms'));
   app.laminationStudio=createLaminationStudio(()=>({storage:laminationStorage}));
