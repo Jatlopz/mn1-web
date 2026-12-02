@@ -2546,6 +2546,7 @@
 :root[data-theme] .tool-icon--logbook{--tool-a:rgb(255 157 46);--tool-b:rgb(255 225 151);--tool-c:rgb(159 69 20)}
 :root[data-theme] .tool-icon--lamination{--tool-a:rgb(66 157 255);--tool-b:rgb(176 232 255);--tool-c:rgb(50 66 168)}
 :root[data-theme] .tool-icon--looms{--tool-a:rgb(37 204 237);--tool-b:rgb(154 245 255);--tool-c:rgb(55 90 180)}
+:root[data-theme] .tool-icon--checklist{--tool-a:rgb(39 200 218);--tool-b:rgb(178 245 255);--tool-c:rgb(47 96 171)}
 :root[data-theme] .report-entry>.tool-icon{width:70px;height:70px;flex-basis:70px;margin:-8px 0}
 :root[data-theme] .report-entry>.tool-icon>svg{width:100%;height:100%}
 :root[data-theme] .report-entry:active>.tool-icon{transform:scale(.96)}

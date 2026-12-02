@@ -1,5 +1,5 @@
 {
-  "version": "0.5.41",
+  "version": "0.5.42",
   "protocol": 1,
   "updated": "2026-12-02",
   "notes": "Agrega checklist de entrega de documentos por semana ISO, con nombres editables y seguimiento compartido."

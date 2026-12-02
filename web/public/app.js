@@ -2201,7 +2201,7 @@ export function launchTeamTool(dom,app,id) {
   if(id==='announcement')openWorkspaceFor(dom,app,app.workspace.activeProfileId);
   if(id==='report')void app.reportStudio?.open({teamId:app.workspace.activeProfileId});
   if(id==='production'){const definition=getProfileDefinition(app.workspace.activeProfileId,{catalog:app.catalog});void app.productionStudio?.open({teamId:definition.id,teamName:definition.name,plantId:plantForTeam(definition)});}
-  if(id==='logbook')void app.shiftLogbook?.open({id:team.id,name:team.name,plantId:plantForTeam(team)});
+  if(id==='logbook'){syncEditorViewport();void app.shiftLogbook?.open({id:team.id,name:team.name,plantId:plantForTeam(team)});}
   if(id==='looms')void app.loomsStudio?.open({id:team.id,name:team.name,plantId:plantForTeam(team)});
   if(id==='lamination')void app.laminationStudio?.open({id:team.id,name:team.name,plantId:plantForTeam(team)});
   return true;
@@ -2317,6 +2317,7 @@ function renderTeamTools(dom,app) {
   }
   const definition=getProfileDefinition(id,{catalog:app.catalog});
   syncToolAvailability(document,definition);
+  const checklistEntry=document.getElementById('open-document-checklist');if(checklistEntry)checklistEntry.hidden=id!=='espartanos';
   document.getElementById('team-tools-title').textContent=definition?.name||'Tu equipo';
   const grid=document.getElementById('team-shortcuts');grid.replaceChildren();
   const chosen=toolShortcutsForTeam(app.toolShortcuts?.[id],definition);
@@ -4796,13 +4797,13 @@ async function boot() {
   document.getElementById('open-production').addEventListener('click',()=>launchTeamTool(dom,app,'production'));
   app.shiftLogbook=createShiftLogbook(()=>({storage:productionStorage,api:shiftLogbookApi,shareImages:shareLogbookImages,downloadImages:downloadLogbookImages,openSupervisorLogin:continuation=>app.cloud?.openSupervisorLogin(continuation)}));
   document.getElementById('open-logbook').addEventListener('click',()=>launchTeamTool(dom,app,'logbook'));
-  app.documentChecklist=createDocumentChecklist(documentChecklistApi);
+  app.documentChecklist=createDocumentChecklist(documentChecklistApi,{openSupervisorLogin:continuation=>app.cloud?.openSupervisorLogin(continuation),getTeamId:()=>app.workspace?.activeProfileId});
   const checklistButton=document.createElement('button');checklistButton.type='button';checklistButton.className='report-entry';checklistButton.id='open-document-checklist';
-  const checklistIcon=document.createElement('span');checklistIcon.className='document-checklist-entry-icon';checklistIcon.setAttribute('aria-hidden','true');checklistIcon.textContent='✓';
-  const checklistCopy=document.createElement('span');const checklistTitle=document.createElement('strong');checklistTitle.textContent='Entrega de documentos';const checklistHint=document.createElement('small');checklistHint.textContent='Checklist semanal compartido';checklistCopy.append(checklistTitle,checklistHint);
+  const checklistIcon=createToolIcon('checklist',document);
+  const checklistCopy=document.createElement('span');const checklistTitle=document.createElement('strong');checklistTitle.textContent='Entrega de documentos';const checklistHint=document.createElement('small');checklistHint.textContent='Checklist semanal · Administración';checklistCopy.append(checklistTitle,checklistHint);
   const checklistArrow=document.createElement('span');checklistArrow.setAttribute('aria-hidden','true');checklistArrow.textContent='↗';checklistButton.append(checklistIcon,checklistCopy,checklistArrow);
-  document.getElementById('logbook-tools-section').append(checklistButton);
-  checklistButton.addEventListener('click',()=>void app.documentChecklist.open());
+  document.getElementById('logbook-tools-section').append(checklistButton);checklistButton.hidden=app.workspace?.activeProfileId!=='espartanos';
+  checklistButton.addEventListener('click',()=>{syncEditorViewport();void app.documentChecklist.open();});
   app.loomsStudio=createLoomStudio(()=>({storage:loomStorage,sharing:app.cloud?.loomSharing,photos:loomPhotos,openSupervisorLogin:()=>app.cloud?.openSupervisorLogin(),openAdminLogin:()=>app.cloud?.openAdmin(),canConfigure:()=>app.cloud?.canConfigureLooms()===true,getRoster:plantId=>app.cloud.readLoomRoster(plantId),getRegistry:plantId=>app.cloud.readRegistry(plantId)}));
   document.getElementById('open-looms').addEventListener('click',()=>launchTeamTool(dom,app,'looms'));
   app.laminationStudio=createLaminationStudio(()=>({storage:laminationStorage}));

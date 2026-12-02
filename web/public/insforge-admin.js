@@ -95,6 +95,8 @@ export const shiftLogbookApi=Object.freeze({
 });
 
 export const documentChecklistApi=Object.freeze({
+ async identity(){return assignmentBoard.identity();},
+ async authorized(){return (await siteAdmin.status()).authorized;},
  async read(monday){return unwrap(await api().database.rpc('st_document_checklist_read',{p_monday:monday}));},
  async save(monday,templateRevision,weekRevision,items,checks){return unwrap(await api().database.rpc('st_document_checklist_save',{p_monday:monday,p_template_revision:templateRevision,p_week_revision:weekRevision,p_items:items,p_checks:checks}));},
 });
