@@ -16,7 +16,7 @@ const MODULE_PATTERN = /^(production-settings|insforge-admin|theme-bootstrap|tea
 test('published bundle contains every module with coherent content hashes', async () => {
   const out = await mkdtemp(path.join(tmpdir(), 'mn1-pages-'));
   const files = await buildSite(publicPath, out);
-  assert.equal(files.length, 138);
+  assert.equal(files.length, 141);
   for (const name of COMPAT_ASSETS) assert.ok(files.includes(name), `Falta compatibilidad para ${name}`);
   assert.deepEqual((await readdir(path.join(out, 'templates'))).sort(), ['indestructibles.c9e3d4ac8d3d6f3f.png', 'super-guerreros.8200d4c6f9ede505.png']);
 
@@ -36,7 +36,7 @@ test('published bundle contains every module with coherent content hashes', asyn
   for (const name of files.filter((file) => /\.js$/.test(file))) {
     modules.set(name, await readFile(path.join(out, name), 'utf8'));
   }
-  assert.equal(modules.size, 99);
+  assert.equal(modules.size, 101);
   for (const [name, content] of modules) {
     for (const match of content.matchAll(/from\s+(['"])\.\/([A-Za-z0-9_.-]+\.js)\1/g)) {
       assert.ok(files.includes(match[2]), `${name} importa ${match[2]} que no está en el bundle`);
@@ -53,7 +53,7 @@ test('published bundle contains every module with coherent content hashes', asyn
   assert.match(app, /from '\.\/starter-templates\.[a-f0-9]{16}\.js'/);
 
   const version = JSON.parse(await readFile(path.join(out, 'version.json'), 'utf8'));
-  assert.equal(version.version, '0.5.33');
+  assert.equal(version.version, '0.5.34');
   assert.equal(version.protocol, 1);
   assert.ok(files.includes('.nojekyll'));
 
