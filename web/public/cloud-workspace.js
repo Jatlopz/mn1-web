@@ -58,6 +58,14 @@ export function setAdminScreenVisible(screen,visible,root=document) {
  const app=root.getElementById('app');if(app)app.hidden=visible;
  if(visible)screen.focus();
 }
+export function showAdminLogin({login,account,settings,syncViewport,focus,status}) {
+ syncViewport?.();
+ if(account?.open)account.close();
+ if(settings?.open)settings.close();
+ if(!login.open)login.showModal();
+ status.textContent='Verificando acceso…';
+ focus?.focus();
+}
 export function applyAdminDashboardView(dashboard, view) {
   if (!['overview', 'tools', 'inbox', 'catalog', 'staff'].includes(view)) return false;
   dashboard.dataset.view = view;
@@ -670,16 +678,20 @@ export function createCloudWorkspace(getServices,{client:providedClient=null}={}
       seenCursor=Number(summary.cursor)||0;await getServices().storage.putText(seenKey,String(seenCursor));incoming({...summary,unread:0});
     }catch(e){$('admin-status').textContent=e.message;$('admin-feedback').textContent=e.message;}finally{adminBusy=false;$('admin-refresh').disabled=false;$('admin-filter').disabled=false;$('admin-more').disabled=false;}
   }
+  let adminCheckId=0;
   async function openAdmin(){
     if(!access?.admin&&!siteAdminAccess){
-      try{const identity=await siteAdmin.status();siteAdminAccess=identity.authorized;siteAdminEmail=identity.email;}
-      catch(e){siteLoginStatus.textContent=e.message;if(!siteLogin.open)siteLogin.showModal();return;}
+      showAdminLogin({login:siteLogin,account:dialog,settings:$('web-settings-dialog'),syncViewport:getServices().syncViewport,focus:$('site-admin-email'),status:siteLoginStatus});
+      const checkId=++adminCheckId;
+      try{const identity=await siteAdmin.status();if(checkId!==adminCheckId)return;siteAdminAccess=identity.authorized;siteAdminEmail=identity.email;}
+      catch(e){if(checkId===adminCheckId)siteLoginStatus.textContent=e.message||'No se pudo comprobar la sesión. Puedes iniciar sesión con un código.';return;}
+      if(!access?.admin&&!siteAdminAccess){if(siteLoginStatus.textContent==='Verificando acceso…')siteLoginStatus.textContent='Inicia sesión con tu correo de administrador.';return;}
     }
-    if(!access?.admin&&!siteAdminAccess){if(!siteLogin.open)siteLogin.showModal();$('site-admin-email').focus();return;}
     if(dialog.open)dialog.close();if(siteLogin.open)siteLogin.close();if(!adminIsOpen())showAdmin();
     if(siteAdminAccess){try{await refreshSiteNotice({force:true});}catch(e){siteResult.textContent='No se pudo actualizar el aviso: '+e.message;}}
     if(access?.admin)await loadAdmin();else $('admin-feedback').textContent='Administración del sitio conectada. El buzón y el catálogo compartido siguen en Supabase; sus datos se conservan.';
   }
+  siteLogin.addEventListener('close',()=>{adminCheckId++;});
   $('site-admin-close').addEventListener('click',()=>siteLogin.close());
   $('site-admin-send-code').addEventListener('click',async()=>{
     const email=$('site-admin-email');if(!email.reportValidity())return;
@@ -689,7 +701,7 @@ export function createCloudWorkspace(getServices,{client:providedClient=null}={}
   });
   $('site-admin-code-form').addEventListener('submit',async event=>{
     event.preventDefault();const button=siteLogin.querySelector('button[type="submit"]');button.disabled=true;siteLoginStatus.textContent='Verificando acceso…';
-    try{const identity=await siteAdmin.verifyCode($('site-admin-email').value,$('site-admin-code').value);if(!identity.authorized)throw Error('Esta cuenta no tiene acceso administrativo.');siteAdminAccess=true;siteAdminEmail=identity.email;render();await openAdmin();}
+    try{const identity=await siteAdmin.verifyCode($('site-admin-email').value,$('site-admin-code').value);if(!identity.authorized)throw Error('Esta cuenta no tiene acceso administrativo.');adminCheckId++;siteAdminAccess=true;siteAdminEmail=identity.email;render();await openAdmin();}
     catch(e){siteLoginStatus.textContent=e.message;}finally{button.disabled=false;}
   });
   async function refreshSiteNotice({force=false}={}){

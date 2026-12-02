@@ -3059,7 +3059,7 @@
 :root[data-theme] .prod-status-grid .prod-status-counts{font-size:.83rem;font-variant-numeric:tabular-nums;min-width:52px}
 @media(forced-colors:active){:root[data-theme] .prod-status-grid .prod-process[data-state=on]{background-image:none;outline:2px solid Highlight}}
 /* Control editorial ligero: los perfiles y las imágenes siguen fuera de InsForge. */
-.site-admin-dialog{width:min(92vw,32rem)}
+.site-admin-dialog{width:min(92vw,32rem);min-height:380px;max-height:min(640px,calc(var(--mn1-editor-height,100vh) - 24px));overflow-y:auto}
 .site-admin-dialog form{display:grid;gap:1rem}
 .site-admin-control{display:grid;gap:.75rem;max-width:42rem;margin:0 0 1.5rem;padding:1.2rem;border:1px solid color-mix(in srgb,var(--accent,#9de0ed) 30%,transparent);border-radius:1rem;background:color-mix(in srgb,var(--surface,#101820) 82%,transparent)}
 .site-admin-control h2,.site-admin-control p{margin:0}

@@ -1,6 +1,6 @@
 {
-  "version": "0.5.42",
+  "version": "0.5.43",
   "protocol": 1,
   "updated": "2026-12-02",
-  "notes": "Agrega checklist de entrega de documentos por semana ISO, con nombres editables y seguimiento compartido."
+  "notes": "Corrige el acceso de administrador en Android: muestra el login de inmediato cuando falta la sesión."
 }
