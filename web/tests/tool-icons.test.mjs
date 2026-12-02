@@ -4,7 +4,7 @@ import {readFile} from 'node:fs/promises';
 import {TOOL_ICON_IDS,TOOL_ICON_PARTS} from '../public/tool-icons.js';
 
 test('cada herramienta tiene una ilustración isométrica detallada y propia',()=>{
- assert.deepEqual(TOOL_ICON_IDS,['announcement','report','production','logbook','lamination','looms']);
+ assert.deepEqual(TOOL_ICON_IDS,['announcement','report','production','logbook','lamination','looms','checklist']);
  for(const id of TOOL_ICON_IDS){
   assert.ok(TOOL_ICON_PARTS[id].length>=12,`${id} necesita al menos doce capas visuales`);
   assert.ok(TOOL_ICON_PARTS[id].some(([,attributes])=>attributes.class==='tool-icon__shadow'));

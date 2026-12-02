@@ -1,6 +1,6 @@
 const SVG_NS='http://www.w3.org/2000/svg';
 
-export const TOOL_ICON_IDS=Object.freeze(['announcement','report','production','logbook','lamination','looms']);
+export const TOOL_ICON_IDS=Object.freeze(['announcement','report','production','logbook','lamination','looms','checklist']);
 
 export const TOOL_ICON_PARTS=Object.freeze({
  announcement:Object.freeze([
@@ -95,6 +95,20 @@ export const TOOL_ICON_PARTS=Object.freeze({
   ['path',{d:'M16 32h10M21 27v10',class:'tool-icon__spark'}],
   ['path',{d:'m105 24 2 5 5 2-5 2-2 5-2-5-5-2 5-2Z',class:'tool-icon__spark-fill'}],
  ]),
+ checklist:Object.freeze([
+  ['ellipse',{cx:64,cy:113,rx:39,ry:6,class:'tool-icon__shadow'}],
+  ['ellipse',{cx:64,cy:62,rx:52,ry:43,transform:'rotate(-18 64 62)',class:'tool-icon__orbit'}],
+  ['path',{d:'m23 82 41-23 42 23-42 24Z',class:'tool-icon__platform-top'}],
+  ['path',{d:'m23 82 41 24v12L23 94Z',class:'tool-icon__platform-side'}],
+  ['path',{d:'m64 106 42-24v12l-42 24Z',class:'tool-icon__platform-front'}],
+  ['rect',{x:35,y:24,width:58,height:74,rx:9,transform:'rotate(-4 64 61)',class:'tool-icon__solid'}],
+  ['path',{d:'M44 38h42M44 48h42M44 58h42M44 68h42M44 78h42',class:'tool-icon__detail'}],
+  ['path',{d:'m47 46 5 5 8-10m-13 26 5 5 8-10',class:'tool-icon__line'}],
+  ['rect',{x:51,y:17,width:25,height:13,rx:5,class:'tool-icon__soft'}],
+  ['circle',{cx:90,cy:85,r:16,class:'tool-icon__glass'}],
+  ['path',{d:'m82 85 6 6 11-13',class:'tool-icon__line'}],
+  ['path',{d:'m105 27 2 6 6 2-6 2-2 6-2-6-6-2 6-2Z',class:'tool-icon__spark-fill'}],
+ ]),
 });
 
 function svgElement(doc,name,attributes){const element=doc.createElementNS(SVG_NS,name);for(const [key,value] of Object.entries(attributes))element.setAttribute(key,String(value));return element;}
@@ -129,6 +143,7 @@ export function createToolIcon(toolId,doc=document){
  }
  svg.setAttribute('hidden','');
  const image=doc.createElement('img');
+ if(id==='checklist'){svg.removeAttribute('hidden');wrap.append(svg);return wrap;}
  image.src=new URL(`./tool-art/${id}.png`,import.meta.url).href;
  image.alt='';
  image.decoding='async';
