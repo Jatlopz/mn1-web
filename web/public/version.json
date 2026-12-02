@@ -1,6 +1,6 @@
 {
-  "version": "0.5.34",
+  "version": "0.5.35",
   "protocol": 1,
-  "updated": "2026-12-01",
-  "notes": "Convierte los iconos de herramientas en ilustraciones isométricas con volumen, reflejos y detalles flotantes adaptados al tema."
+  "updated": "2026-12-02",
+  "notes": "Da a cada ilustración de herramienta una paleta multicolor propia con mayor contraste y armonía con el tema activo."
 }
