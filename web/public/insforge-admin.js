@@ -89,6 +89,9 @@ export const shiftLogbookApi=Object.freeze({
  async publish(id,draft){return unwrap(await api().database.rpc('st_logbook_publish',{
   p_id:id,p_date:draft.date,p_shift:draft.shift,p_entries:draft.entries,
  }));},
+ async correct(id,previous,draft){return unwrap(await api().database.rpc('st_logbook_correct',{
+  p_id:id,p_previous:previous,p_date:draft.date,p_shift:draft.shift,p_entries:draft.entries,
+ }));},
 });
 
 export const personnelCatalog = Object.freeze({
