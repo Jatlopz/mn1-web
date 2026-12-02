@@ -6,7 +6,7 @@ import {build as bundle} from 'esbuild';
 const INSFORGE_SDK_PATH=fileURLToPath(import.meta.resolve('@insforge/sdk'));
 const XLSX_PATH=fileURLToPath(import.meta.resolve('xlsx'));
 
-const MODULES = ['production-settings.js','insforge-admin.js','theme-bootstrap.js','team-carousel.js','corporate-board.js','creator-info.js','idea-attachment.js','desktop-install.js','loom-photos.js','looms-model.js','loom-target-import.js','looms-studio.js','shift-logbook-model.js','shift-logbook-image.js','shift-logbook.js','tool-icons.js','lamination-model.js','lamination-studio.js','registry-model.js','registry-admin.js','staff-admin.js','iso-calendar.js','team-tool-library.js','plant-catalog.js','production-model.js','production-pdf.js','production-studio.js','themes.js','cloud-client.js','cloud-model.js','cloud-workspace.js','app.js','meeting-report.js','bridge.js','profiles.js','renderer.js','starter-templates.js','storage.js','voice.js'];
+const MODULES = ['production-settings.js','insforge-admin.js','theme-bootstrap.js','team-carousel.js','corporate-board.js','creator-info.js','idea-attachment.js','desktop-install.js','loom-photos.js','looms-model.js','loom-target-import.js','looms-studio.js','shift-logbook-model.js','shift-logbook-image.js','shift-logbook.js','document-checklist.js','tool-icons.js','lamination-model.js','lamination-studio.js','registry-model.js','registry-admin.js','staff-admin.js','iso-calendar.js','team-tool-library.js','plant-catalog.js','production-model.js','production-pdf.js','production-studio.js','themes.js','cloud-client.js','cloud-model.js','cloud-workspace.js','app.js','meeting-report.js','bridge.js','profiles.js','renderer.js','starter-templates.js','storage.js','voice.js'];
 const LOCAL_IMPORT = /from\s+(['"])\.\/([A-Za-z0-9_-]+\.js)\1/g;
 const MAX_STARTER_IMAGE_BYTES = 4 * 1024 * 1024;
 const THEME_TEXTURES = Object.freeze([
@@ -158,7 +158,13 @@ const COMPAT_0539 = Object.freeze([
   'insforge-admin.a65b85d41a8f8b73.js',
   'shift-logbook.e974eaff9a49bf59.js',
 ]);
-export const COMPAT_ASSETS = Object.freeze([...COMPAT_0523,...COMPAT_0524,...COMPAT_0525,...COMPAT_0526,...COMPAT_0527,...COMPAT_0528,...COMPAT_0529,...COMPAT_0530,...COMPAT_0531,...COMPAT_0532,...COMPAT_0533,...COMPAT_0534,...COMPAT_0535,...COMPAT_0536,...COMPAT_0537,...COMPAT_0538,...COMPAT_0539]);
+const COMPAT_0540 = Object.freeze([
+  'app.3d0adfd2023f9144.js',
+  'insforge-admin.5601007ee11f7d38.js',
+  'cloud-workspace.d093157aaafc0053.js',
+  'styles.27cd994429106ab5.css',
+]);
+export const COMPAT_ASSETS = Object.freeze([...COMPAT_0523,...COMPAT_0524,...COMPAT_0525,...COMPAT_0526,...COMPAT_0527,...COMPAT_0528,...COMPAT_0529,...COMPAT_0530,...COMPAT_0531,...COMPAT_0532,...COMPAT_0533,...COMPAT_0534,...COMPAT_0535,...COMPAT_0536,...COMPAT_0537,...COMPAT_0538,...COMPAT_0539,...COMPAT_0540]);
 const COMPAT_0524_SET = new Set(COMPAT_0524);
 const COMPAT_0525_SET = new Set(COMPAT_0525);
 const COMPAT_0526_SET = new Set(COMPAT_0526);
@@ -175,6 +181,7 @@ const COMPAT_0536_SET = new Set(COMPAT_0536);
 const COMPAT_0537_SET = new Set(COMPAT_0537);
 const COMPAT_0538_SET = new Set(COMPAT_0538);
 const COMPAT_0539_SET = new Set(COMPAT_0539);
+const COMPAT_0540_SET = new Set(COMPAT_0540);
 const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 export const TOOL_ART = Object.freeze([
   {path:'tool-art/announcement.png',size:1477465,sha256:'5e56181825c0bcfe51d56461de314e295acdb394537f5d78e77a7bd28d9e2480'},
@@ -311,7 +318,7 @@ export async function buildSite(source, destination) {
   const workbookBundle = await bundle({entryPoints:[path.join(source,'loom-target-import.js')],bundle:true,write:false,format:'esm',platform:'browser',target:'es2020',minify:true,alias:{xlsx:XLSX_PATH}});
   sourceFiles['loom-target-import.js'] = workbookBundle.outputFiles[0].text;
   const htmlSource = await readFile(path.join(source, 'index.html'), 'utf8');
-  const css = await readFile(path.join(source, 'styles.css'), 'utf8')+'\n'+await readFile(path.join(source, 'production.css'), 'utf8')+'\n'+await readFile(path.join(source, 'looms.css'), 'utf8')+'\n'+await readFile(path.join(source, 'shift-logbook.css'), 'utf8')+'\n'+await readFile(path.join(source, 'premium.css'), 'utf8')+'\n'+await readFile(path.join(source, 'corporate-board.css'), 'utf8')+'\n'+await readFile(path.join(source, 'team-carousel.css'), 'utf8');
+  const css = await readFile(path.join(source, 'styles.css'), 'utf8')+'\n'+await readFile(path.join(source, 'production.css'), 'utf8')+'\n'+await readFile(path.join(source, 'looms.css'), 'utf8')+'\n'+await readFile(path.join(source, 'shift-logbook.css'), 'utf8')+'\n'+await readFile(path.join(source, 'document-checklist.css'), 'utf8')+'\n'+await readFile(path.join(source, 'premium.css'), 'utf8')+'\n'+await readFile(path.join(source, 'corporate-board.css'), 'utf8')+'\n'+await readFile(path.join(source, 'team-carousel.css'), 'utf8');
   const version = JSON.parse(await readFile(path.join(source, 'version.json'), 'utf8'));
   if (version.protocol !== 1 || !/^\d+\.\d+\.\d+$/.test(version.version)) throw new Error('Invalid version/protocol');
 
@@ -357,7 +364,7 @@ export async function buildSite(source, destination) {
   const appName = outputNames.get('app.js');
   if (!appName) throw new Error('app.js was not built');
   const html = htmlSource.replace(/\s*<link rel="stylesheet" href="\.\/team-carousel\.css">/,'').replace(/\s*<link rel="stylesheet" href="\.\/corporate-board\.css">/,'').replace(/\s*<link rel="stylesheet" href="\.\/looms\.css">/,'').replace(/\s*<link rel="stylesheet" href="\.\/production\.css">/,'')
-    .replace(/\s*<link rel="stylesheet" href="\.\/premium\.css">/,'')
+    .replace(/\s*<link rel="stylesheet" href="\.\/premium\.css">/,'').replace(/\s*<link rel="stylesheet" href="\.\/document-checklist\.css">/,'')
     .replace('./theme-bootstrap.js', `./${outputNames.get('theme-bootstrap.js')}`)
     .replace(/\.\/app\.js(?:\?v=[\d.]+)?/, `./${appName}`)
     .replace(/\.\/styles\.css(?:\?v=[\d.]+)?/, `./${cssName}`);
@@ -409,7 +416,9 @@ export async function buildSite(source, destination) {
   output['index.html'] = html;
   output[cssName] = css;
   for (const name of COMPAT_ASSETS) {
-    const release = COMPAT_0539_SET.has(name)
+    const release = COMPAT_0540_SET.has(name)
+      ? '0.5.40'
+      : COMPAT_0539_SET.has(name)
       ? '0.5.39'
       : COMPAT_0538_SET.has(name)
       ? '0.5.38'

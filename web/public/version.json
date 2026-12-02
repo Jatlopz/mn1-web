@@ -1,6 +1,6 @@
 {
-  "version": "0.5.40",
+  "version": "0.5.41",
   "protocol": 1,
   "updated": "2026-12-02",
-  "notes": "Permite corregir bitácoras publicadas por su autor y conserva las versiones anteriores."
+  "notes": "Agrega checklist de entrega de documentos por semana ISO, con nombres editables y seguimiento compartido."
 }

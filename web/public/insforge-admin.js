@@ -94,6 +94,11 @@ export const shiftLogbookApi=Object.freeze({
  }));},
 });
 
+export const documentChecklistApi=Object.freeze({
+ async read(monday){return unwrap(await api().database.rpc('st_document_checklist_read',{p_monday:monday}));},
+ async save(monday,templateRevision,weekRevision,items,checks){return unwrap(await api().database.rpc('st_document_checklist_save',{p_monday:monday,p_template_revision:templateRevision,p_week_revision:weekRevision,p_items:items,p_checks:checks}));},
+});
+
 export const personnelCatalog = Object.freeze({
   async read(plantId) { return unwrap(await api().database.rpc('st_staff_read', {p_plant:plantId})); },
   async save(draft) { return unwrap(await api().database.rpc('st_staff_save', {p_id:draft.id,p_expected:draft.revision,p_plant:draft.plantId,p_name:draft.name,p_code:draft.code,p_active:draft.active,p_process_codes:draft.processes})); },
