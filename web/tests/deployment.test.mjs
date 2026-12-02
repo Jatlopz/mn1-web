@@ -4,7 +4,7 @@ import {mkdtemp, readFile, readdir} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
-import {buildSite,THEME_ART,CREATOR_PHOTO,BRAND_SYMBOL,COMPAT_ASSETS} from '../tools/build-site.mjs';
+import {buildSite,THEME_ART,CREATOR_PHOTO,BRAND_SYMBOL,TOOL_ART,COMPAT_ASSETS} from '../tools/build-site.mjs';
 
 const publicPath = fileURLToPath(new URL('../public', import.meta.url));
 const STARTER_PNGS = [
@@ -16,7 +16,7 @@ const MODULE_PATTERN = /^(production-settings|insforge-admin|theme-bootstrap|tea
 test('published bundle contains every module with coherent content hashes', async () => {
   const out = await mkdtemp(path.join(tmpdir(), 'mn1-pages-'));
   const files = await buildSite(publicPath, out);
-  assert.equal(files.length, 146);
+  assert.equal(files.length, 155);
   for (const name of COMPAT_ASSETS) assert.ok(files.includes(name), `Falta compatibilidad para ${name}`);
   assert.deepEqual((await readdir(path.join(out, 'templates'))).sort(), ['indestructibles.c9e3d4ac8d3d6f3f.png', 'super-guerreros.8200d4c6f9ede505.png']);
 
@@ -36,7 +36,7 @@ test('published bundle contains every module with coherent content hashes', asyn
   for (const name of files.filter((file) => /\.js$/.test(file))) {
     modules.set(name, await readFile(path.join(out, name), 'utf8'));
   }
-  assert.equal(modules.size, 103);
+  assert.equal(modules.size, 105);
   for (const [name, content] of modules) {
     for (const match of content.matchAll(/from\s+(['"])\.\/([A-Za-z0-9_.-]+\.js)\1/g)) {
       assert.ok(files.includes(match[2]), `${name} importa ${match[2]} que no está en el bundle`);
@@ -53,14 +53,14 @@ test('published bundle contains every module with coherent content hashes', asyn
   assert.match(app, /from '\.\/starter-templates\.[a-f0-9]{16}\.js'/);
 
   const version = JSON.parse(await readFile(path.join(out, 'version.json'), 'utf8'));
-  assert.equal(version.version, '0.5.37');
+  assert.equal(version.version, '0.5.38');
   assert.equal(version.protocol, 1);
   assert.ok(files.includes('.nojekyll'));
 
-  assert.deepEqual(files.filter((file) => /\.png$/i.test(file)).sort(), [...STARTER_PNGS,BRAND_SYMBOL.path,'brand/desktop-clear-192.png','brand/desktop-clear-512.png'].sort());
+  assert.deepEqual(files.filter((file) => /\.png$/i.test(file)).sort(), [...STARTER_PNGS,...TOOL_ART.map(art=>art.path),BRAND_SYMBOL.path,'brand/desktop-clear-192.png','brand/desktop-clear-512.png'].sort());
   for (const file of files) {
     assert.ok(
-      MODULE_PATTERN.test(file) || /^(install\.html|app\.webmanifest|desktop-install\.[a-f0-9]{16}\.css|brand\/desktop-clear-(192|512)\.png)$/.test(file) || file === 'index.html' || /^styles\.[a-f0-9]{16}\.css$/.test(file) || file === 'version.json' || file === '.nojekyll' || STARTER_PNGS.includes(file) || THEME_ART.some(art=>art.path===file) || /^themes\/texture-(ice|violet|amber|lime|halloween|winter)\.svg$/.test(file) || file===CREATOR_PHOTO.path || file===BRAND_SYMBOL.path,
+      MODULE_PATTERN.test(file) || /^(install\.html|app\.webmanifest|desktop-install\.[a-f0-9]{16}\.css|brand\/desktop-clear-(192|512)\.png)$/.test(file) || file === 'index.html' || /^styles\.[a-f0-9]{16}\.css$/.test(file) || file === 'version.json' || file === '.nojekyll' || STARTER_PNGS.includes(file) || TOOL_ART.some(art=>art.path===file) || THEME_ART.some(art=>art.path===file) || /^themes\/texture-(ice|violet|amber|lime|halloween|winter)\.svg$/.test(file) || file===CREATOR_PHOTO.path || file===BRAND_SYMBOL.path,
       `Archivo no permitido en el paquete: ${file}`,
     );
   }

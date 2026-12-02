@@ -127,7 +127,13 @@ export function createToolIcon(toolId,doc=document){
   if(gradient)element.style.fill=`url(#${prefix}-${gradient})`;
   svg.append(element);
  }
- wrap.append(svg);return wrap;
+ svg.setAttribute('hidden','');
+ const image=doc.createElement('img');
+ image.src=new URL(`./tool-art/${id}.png`,import.meta.url).href;
+ image.alt='';
+ image.decoding='async';
+ image.onerror=()=>{image.hidden=true;svg.removeAttribute('hidden');};
+ wrap.append(image,svg);return wrap;
 }
 
 export function installToolIcons(root=document){
