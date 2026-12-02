@@ -177,7 +177,12 @@ const COMPAT_0542 = Object.freeze([
   'cloud-workspace.6ebf52c62db210ea.js',
   'styles.8f575857588bfdac.css',
 ]);
-export const COMPAT_ASSETS = Object.freeze([...COMPAT_0523,...COMPAT_0524,...COMPAT_0525,...COMPAT_0526,...COMPAT_0527,...COMPAT_0528,...COMPAT_0529,...COMPAT_0530,...COMPAT_0531,...COMPAT_0532,...COMPAT_0533,...COMPAT_0534,...COMPAT_0535,...COMPAT_0536,...COMPAT_0537,...COMPAT_0538,...COMPAT_0539,...COMPAT_0540,...COMPAT_0541,...COMPAT_0542]);
+const COMPAT_0543 = Object.freeze([
+  'app.dbeb631d57a983a3.js',
+  'shift-logbook.102c003f1c86f327.js',
+  'styles.63b1a84fe172aa4f.css',
+]);
+export const COMPAT_ASSETS = Object.freeze([...COMPAT_0523,...COMPAT_0524,...COMPAT_0525,...COMPAT_0526,...COMPAT_0527,...COMPAT_0528,...COMPAT_0529,...COMPAT_0530,...COMPAT_0531,...COMPAT_0532,...COMPAT_0533,...COMPAT_0534,...COMPAT_0535,...COMPAT_0536,...COMPAT_0537,...COMPAT_0538,...COMPAT_0539,...COMPAT_0540,...COMPAT_0541,...COMPAT_0542,...COMPAT_0543]);
 const COMPAT_0524_SET = new Set(COMPAT_0524);
 const COMPAT_0525_SET = new Set(COMPAT_0525);
 const COMPAT_0526_SET = new Set(COMPAT_0526);
@@ -197,6 +202,7 @@ const COMPAT_0539_SET = new Set(COMPAT_0539);
 const COMPAT_0540_SET = new Set(COMPAT_0540);
 const COMPAT_0541_SET = new Set(COMPAT_0541);
 const COMPAT_0542_SET = new Set(COMPAT_0542);
+const COMPAT_0543_SET = new Set(COMPAT_0543);
 const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 export const TOOL_ART = Object.freeze([
   {path:'tool-art/announcement.png',size:1477465,sha256:'5e56181825c0bcfe51d56461de314e295acdb394537f5d78e77a7bd28d9e2480'},
@@ -431,7 +437,9 @@ export async function buildSite(source, destination) {
   output['index.html'] = html;
   output[cssName] = css;
   for (const name of COMPAT_ASSETS) {
-    const release = COMPAT_0542_SET.has(name)
+    const release = COMPAT_0543_SET.has(name)
+      ? '0.5.43'
+      : COMPAT_0542_SET.has(name)
       ? '0.5.42'
       : COMPAT_0541_SET.has(name)
       ? '0.5.41'
