@@ -145,7 +145,7 @@ test('no se referencia file:// y sólo se empaquetan dependencias justificadas',
   ]);
   assert.doesNotMatch(`${html}\n${app}\n${bridge}\n${storage}`, /file:\/\//);
   const packageJson = JSON.parse(pkg);
-  assert.equal(packageJson.version, '0.5.35');
+  assert.equal(packageJson.version, '0.5.36');
   assert.equal(packageJson.type, 'module');
   assert.deepEqual(packageJson.dependencies, {'@insforge/sdk':'1.5.2',xlsx:'https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz'});
   assert.deepEqual(packageJson.devDependencies, {esbuild:'0.28.2'});
