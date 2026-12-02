@@ -9,9 +9,9 @@ async function readPublic(name) {
   return readFile(new URL(name, publicUrl), 'utf8');
 }
 
-test('version.json es visible, parseable, 0.5.35 y usa el contrato v1', async () => {
+test('version.json es visible, parseable, 0.5.36 y usa el contrato v1', async () => {
   const version = JSON.parse(await readPublic('version.json'));
-  assert.equal(version.version, '0.5.35');
+  assert.equal(version.version, '0.5.36');
   assert.match(version.version, /^\d+\.\d+\.\d+$/);
   assert.equal(version.protocol, 1);
   assert.equal(version.updated, '2026-12-02');
