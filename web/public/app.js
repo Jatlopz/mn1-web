@@ -1,6 +1,6 @@
 import {createTeamCarousel,teamInitials} from './team-carousel.js';
 import {productionSettingsStorage} from './production-settings.js';
-import {productionSettingsApi,loomPhotos,shiftLogbookApi,documentChecklistApi} from './insforge-admin.js';
+import {productionSettingsApi,loomPhotos,shiftLogbookApi,documentChecklistApi,configureInsforgeSessionStorage} from './insforge-admin.js';
 import {createLoomStudio} from './looms-studio.js';
 import {createShiftLogbook} from './shift-logbook.js';
 import {createDocumentChecklist} from './document-checklist.js';
@@ -4809,6 +4809,11 @@ async function boot() {
   app.laminationStudio=createLaminationStudio(()=>({storage:laminationStorage}));
   document.getElementById('open-lamination').addEventListener('click',()=>launchTeamTool(dom,app,'lamination'));
   await seedStarterImagesOnBoot(dom, app);
+  configureInsforgeSessionStorage({
+    async getText(key){try{return localStorage.getItem(key);}catch{return app.storage.getText(key);}},
+    async putText(key,value){try{localStorage.setItem(key,value);}catch{await app.storage.putText(key,value);}},
+    async removeText(key){try{localStorage.removeItem(key);}catch{await app.storage.removeText(key);}},
+  });
   app.cloud=createCloudWorkspace(()=>({bridge:app.bridge,mode:app.mode,syncViewport:syncEditorViewport,openTeamSpace:async id=>{if(app.busy||app.switching)return false;if(!(await flushDraftBeforeLeaving(dom,app)))return false;if(id!==app.workspace?.activeProfileId&&!(await switchWorkspaceProfile(dom,app,id)))return false;return openTeamTools(dom,app,id);},openPersonalSpace:async()=>{if(app.busy||app.switching)return false;if(!(await flushDraftBeforeLeaving(dom,app)))return false;const id=app.workspace?.activeProfileId;const definition=getProfileDefinition(id,{catalog:app.catalog});if(definition&&(!app.selectedPlantId||plantForTeam(definition)===app.selectedPlantId)){openTeamTools(dom,app,id);}else{app.teamToolsOpen=false;app.workspaceView=WORKSPACE_VIEW_TEAMS;app.editorTool=null;renderAll(dom,app,{syncFields:true});}return true;},isEditing:()=>app.busy||app.dirty||app.workspaceView===WORKSPACE_VIEW_OPEN||Boolean(document.querySelector('dialog[open]:not(#cloud-dialog)'))||!document.getElementById('report-studio').hidden||app.productionStudio?.isOpen(),activeProfileId:app.workspace?.activeProfileId,storage:app.storage,catalog:app.catalog,blocked:()=>app.changingTeam||app.busy||app.switching||app.listening||app.dirty||app.workspaceView===WORKSPACE_VIEW_OPEN||Boolean(document.querySelector('dialog[open]'))||!document.getElementById('admin-dashboard').hidden||!document.getElementById('report-studio').hidden||app.productionStudio?.isOpen(),flush:()=>flushDraftBeforeLeaving(dom,app),setSyncing:value=>{document.getElementById('sync-indicator').hidden=!value;},setLocked:value=>{app.cloudManualBusy=value;app.busy=value;renderAll(dom,app,{syncFields:false});},commitReceive:async task=>{const manual=app.cloudManualBusy===true;if((app.busy&&!manual)||app.switching||app.dirty||app.listening||(!manual&&(app.workspaceView===WORKSPACE_VIEW_OPEN||!document.getElementById('report-studio').hidden||app.productionStudio?.isOpen()||document.querySelector('dialog[open]'))))throw Object.assign(Error('Se aplaza la recepción mientras trabajas.'),{code:'deferred'});const wasBusy=app.busy;app.busy=true;try{return await enqueueStorageTask(app,task);}finally{app.busy=wasBusy;}},applyState:async state=>{app.workspace=normalizeWorkspaceState(state);app.catalog=profileCatalogForWorkspace(app.workspace);app.draft=cloneDraftFromProfile(activeProfileOf(app));app.cardThumbnailCache=null;app.teamLogoCache?.clear();app.loadedImage=null;app.loadedImageUrl='';app.dirty=false;app.persistedRevision=app.draftRevision;await loadActiveImage(app);renderAll(dom,app,{syncFields:true});}}));
   void app.cloud.start();
   await processWidgetLaunch();

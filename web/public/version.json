@@ -1,6 +1,6 @@
 {
-  "version": "0.5.44",
+  "version": "0.5.45",
   "protocol": 1,
   "updated": "2026-12-02",
-  "notes": "Separa la bitácora móvil en muro de publicaciones y pantalla de nueva bitácora, conservando borradores y edición."
+  "notes": "Conserva la sesión de supervisor y administrador entre aperturas de la app hasta cerrar sesión o vencer la credencial del servidor."
 }
