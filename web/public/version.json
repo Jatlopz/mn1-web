@@ -1,6 +1,6 @@
 {
-  "version": "0.5.35",
+  "version": "0.5.36",
   "protocol": 1,
   "updated": "2026-12-02",
-  "notes": "Da a cada ilustración de herramienta una paleta multicolor propia con mayor contraste y armonía con el tema activo."
+  "notes": "Aplica acabado de vidrio translúcido con reflejos y resplandor multicolor a los iconos de herramientas."
 }

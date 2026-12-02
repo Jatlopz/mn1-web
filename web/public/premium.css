@@ -2512,27 +2512,27 @@
  filter:drop-shadow(0 9px 11px color-mix(in srgb,var(--page) 76%,transparent));
  transition:transform 160ms cubic-bezier(.23,1,.32,1),filter 160ms ease
 }
-:root[data-theme] .tool-icon::before{content:'';position:absolute;z-index:-1;width:86%;height:65%;border-radius:50%;background:radial-gradient(ellipse,color-mix(in srgb,var(--tool-color) 20%,transparent),transparent 68%);filter:blur(7px);opacity:.8}
-:root[data-theme] .tool-icon svg{width:100%;height:100%;display:block;overflow:visible}
+:root[data-theme] .tool-icon::before{content:'';position:absolute;z-index:-1;width:94%;height:76%;border-radius:50%;background:radial-gradient(ellipse at 50% 55%,color-mix(in srgb,var(--tool-a) 58%,transparent),color-mix(in srgb,var(--tool-c) 24%,transparent) 42%,transparent 72%);filter:blur(12px);opacity:.95;transform:translateY(4px)}
+:root[data-theme] .tool-icon svg{width:100%;height:100%;display:block;overflow:visible;filter:drop-shadow(0 5px 7px color-mix(in srgb,var(--tool-c) 38%,transparent)) drop-shadow(0 0 9px color-mix(in srgb,var(--tool-a) 30%,transparent))}
 :root[data-theme] .tool-icon__shadow{fill:color-mix(in srgb,var(--page) 78%,transparent);opacity:.72}
 :root[data-theme] .tool-icon__orbit{fill:none;stroke:color-mix(in srgb,var(--tool-color) 25%,transparent);stroke-width:1.4;stroke-dasharray:2 8}
-:root[data-theme] :is(.tool-icon__platform-top,.tool-icon__platform-side,.tool-icon__platform-front,.tool-icon__solid,.tool-icon__side,.tool-icon__highlight,.tool-icon__soft,.tool-icon__glass){stroke:color-mix(in srgb,var(--tool-ink) 74%,var(--ui-inset));stroke-width:1.8;stroke-linejoin:round}
-:root[data-theme] .tool-icon__platform-top{fill:color-mix(in srgb,var(--tool-b) 72%,var(--surface))}
-:root[data-theme] .tool-icon__platform-side{fill:color-mix(in srgb,var(--tool-c) 62%,var(--ui-inset))}
-:root[data-theme] .tool-icon__platform-front{fill:color-mix(in srgb,var(--tool-a) 70%,var(--ui-panel))}
-:root[data-theme] .tool-icon__solid{fill:color-mix(in srgb,var(--tool-a) 82%,var(--surface))}
-:root[data-theme] .tool-icon__side{fill:color-mix(in srgb,var(--tool-c) 72%,var(--ui-inset))}
-:root[data-theme] .tool-icon__highlight{fill:color-mix(in srgb,var(--tool-b) 78%,var(--surface));stroke:color-mix(in srgb,var(--tool-b) 54%,var(--tool-ink))}
-:root[data-theme] .tool-icon__soft{fill:color-mix(in srgb,var(--tool-b) 74%,var(--surface))}
-:root[data-theme] .tool-icon__glass{fill:color-mix(in srgb,var(--tool-c) 78%,var(--ui-inset))}
-:root[data-theme] .tool-icon__shine{fill:color-mix(in srgb,var(--text) 84%,var(--tool-b));opacity:.86}
+:root[data-theme] :is(.tool-icon__platform-top,.tool-icon__platform-side,.tool-icon__platform-front,.tool-icon__solid,.tool-icon__side,.tool-icon__highlight,.tool-icon__soft,.tool-icon__glass){stroke:color-mix(in srgb,var(--text) 76%,var(--tool-a));stroke-width:1.45;stroke-linejoin:round;paint-order:stroke fill}
+:root[data-theme] .tool-icon__platform-top{fill:color-mix(in srgb,var(--tool-b) 54%,var(--surface));fill-opacity:.82}
+:root[data-theme] .tool-icon__platform-side{fill:color-mix(in srgb,var(--tool-c) 58%,var(--ui-inset));fill-opacity:.86}
+:root[data-theme] .tool-icon__platform-front{fill:color-mix(in srgb,var(--tool-a) 58%,var(--ui-panel));fill-opacity:.88}
+:root[data-theme] .tool-icon__solid{fill:color-mix(in srgb,var(--tool-a) 57%,var(--surface));fill-opacity:.76}
+:root[data-theme] .tool-icon__side{fill:color-mix(in srgb,var(--tool-c) 58%,var(--ui-inset));fill-opacity:.82}
+:root[data-theme] .tool-icon__highlight{fill:color-mix(in srgb,var(--tool-b) 64%,var(--surface));fill-opacity:.78;stroke:color-mix(in srgb,var(--text) 84%,var(--tool-b))}
+:root[data-theme] .tool-icon__soft{fill:color-mix(in srgb,var(--tool-b) 60%,var(--surface));fill-opacity:.8}
+:root[data-theme] .tool-icon__glass{fill:color-mix(in srgb,var(--tool-c) 58%,var(--ui-inset));fill-opacity:.74;stroke:color-mix(in srgb,var(--text) 88%,var(--tool-a));filter:drop-shadow(0 0 5px color-mix(in srgb,var(--tool-a) 74%,transparent))}
+:root[data-theme] .tool-icon__shine{fill:color-mix(in srgb,var(--text) 92%,var(--tool-b));opacity:.95;filter:drop-shadow(0 0 3px color-mix(in srgb,var(--text) 82%,transparent))}
 :root[data-theme] :is(.tool-icon__line,.tool-icon__detail,.tool-icon__spark,.tool-icon__threads,.tool-icon__weave){fill:none;stroke-linecap:round;stroke-linejoin:round}
-:root[data-theme] .tool-icon__line{stroke:var(--tool-ink);stroke-width:2.8}
-:root[data-theme] .tool-icon__detail{stroke:color-mix(in srgb,var(--tool-b) 52%,var(--text));stroke-width:2}
-:root[data-theme] .tool-icon__spark{stroke:var(--tool-b);stroke-width:2.8}
-:root[data-theme] .tool-icon__spark-fill{fill:var(--tool-b);filter:drop-shadow(0 0 5px color-mix(in srgb,var(--tool-b) 65%,transparent))}
+:root[data-theme] .tool-icon__line{stroke:color-mix(in srgb,var(--text) 86%,var(--tool-a));stroke-width:2.8;filter:drop-shadow(0 0 2px color-mix(in srgb,var(--tool-a) 55%,transparent))}
+:root[data-theme] .tool-icon__detail{stroke:color-mix(in srgb,var(--text) 86%,var(--tool-b));stroke-width:2}
+:root[data-theme] .tool-icon__spark{stroke:var(--tool-b);stroke-width:2.8;filter:drop-shadow(0 0 4px var(--tool-b))}
+:root[data-theme] .tool-icon__spark-fill{fill:var(--tool-b);filter:drop-shadow(0 0 5px color-mix(in srgb,var(--tool-b) 88%,transparent))}
 :root[data-theme] .tool-icon__threads{stroke:color-mix(in srgb,var(--tool-c) 62%,var(--text));stroke-width:1.55}
-:root[data-theme] .tool-icon__weave{stroke:var(--tool-b);stroke-width:3}
+:root[data-theme] .tool-icon__weave{stroke:var(--tool-b);stroke-width:3;filter:drop-shadow(0 0 3px color-mix(in srgb,var(--tool-b) 78%,transparent))}
 :root[data-theme] .tool-icon--announcement{--tool-a:color-mix(in srgb,rgb(255 92 116) 88%,var(--lime));--tool-b:color-mix(in srgb,rgb(255 205 86) 90%,var(--text));--tool-c:color-mix(in srgb,rgb(128 92 246) 86%,var(--focus))}
 :root[data-theme] .tool-icon--report{--tool-a:color-mix(in srgb,rgb(34 211 238) 90%,var(--lime));--tool-b:color-mix(in srgb,rgb(244 114 182) 88%,var(--text));--tool-c:color-mix(in srgb,rgb(59 130 246) 90%,var(--focus))}
 :root[data-theme] .tool-icon--production{--tool-a:color-mix(in srgb,rgb(52 211 153) 90%,var(--lime));--tool-b:color-mix(in srgb,rgb(251 191 36) 90%,var(--text));--tool-c:color-mix(in srgb,rgb(14 165 233) 88%,var(--focus))}
