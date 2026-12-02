@@ -1,6 +1,6 @@
 {
-  "version": "0.5.32",
+  "version": "0.5.33",
   "protocol": 1,
   "updated": "2026-12-01",
-  "notes": "Simplifica las etiquetas de la Bitácora para mostrar Fecha y Turno sin explicaciones innecesarias."
+  "notes": "Rediseña los iconos de herramientas con insignias detalladas, profundidad y colores adaptados a cada tema."
 }
