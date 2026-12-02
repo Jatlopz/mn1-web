@@ -99,11 +99,34 @@ export const TOOL_ICON_PARTS=Object.freeze({
 
 function svgElement(doc,name,attributes){const element=doc.createElementNS(SVG_NS,name);for(const [key,value] of Object.entries(attributes))element.setAttribute(key,String(value));return element;}
 
+let iconSequence=0;
+function addGradient(doc,defs,id,stops,radial=false){
+ const gradient=svgElement(doc,radial?'radialGradient':'linearGradient',radial?{id,cx:'30%',cy:'24%',r:'85%'}:{id,x1:'8%',y1:'0%',x2:'90%',y2:'100%'});
+ for(const [offset,className,opacity] of stops)gradient.append(svgElement(doc,'stop',{offset,class:className,'stop-opacity':opacity}));
+ defs.append(gradient);
+}
+
 export function createToolIcon(toolId,doc=document){
  const id=TOOL_ICON_IDS.includes(toolId)?toolId:'report';
  const wrap=doc.createElement('span');wrap.className=`tool-icon tool-icon--${id}`;wrap.setAttribute('aria-hidden','true');
  const svg=svgElement(doc,'svg',{viewBox:'0 0 128 128',focusable:'false'});
- for(const [name,attributes] of TOOL_ICON_PARTS[id])svg.append(svgElement(doc,name,attributes));
+ const prefix=`tool-${++iconSequence}`;
+ const defs=svgElement(doc,'defs',{});
+ addGradient(doc,defs,`${prefix}-body`,[['0%','tool-icon__gradient-white',.92],['22%','tool-icon__gradient-a',.95],['62%','tool-icon__gradient-c',.88],['100%','tool-icon__gradient-deep',.96]]);
+ addGradient(doc,defs,`${prefix}-edge`,[['0%','tool-icon__gradient-white',.86],['34%','tool-icon__gradient-b',.9],['100%','tool-icon__gradient-c',.88]]);
+ addGradient(doc,defs,`${prefix}-glass`,[['0%','tool-icon__gradient-white',.98],['28%','tool-icon__gradient-a',.72],['70%','tool-icon__gradient-c',.82],['100%','tool-icon__gradient-deep',.96]],true);
+ svg.append(defs);
+ const fills={
+  'tool-icon__solid':'body','tool-icon__platform-front':'body','tool-icon__platform-side':'body',
+  'tool-icon__side':'body','tool-icon__platform-top':'edge','tool-icon__highlight':'edge',
+  'tool-icon__soft':'edge','tool-icon__glass':'glass',
+ };
+ for(const [name,attributes] of TOOL_ICON_PARTS[id]){
+  const element=svgElement(doc,name,attributes);
+  const gradient=fills[attributes.class];
+  if(gradient)element.style.fill=`url(#${prefix}-${gradient})`;
+  svg.append(element);
+ }
  wrap.append(svg);return wrap;
 }
 

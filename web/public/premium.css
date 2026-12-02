@@ -2514,6 +2514,11 @@
 }
 :root[data-theme] .tool-icon::before{content:'';position:absolute;z-index:-1;width:94%;height:76%;border-radius:50%;background:radial-gradient(ellipse at 50% 55%,color-mix(in srgb,var(--tool-a) 58%,transparent),color-mix(in srgb,var(--tool-c) 24%,transparent) 42%,transparent 72%);filter:blur(12px);opacity:.95;transform:translateY(4px)}
 :root[data-theme] .tool-icon svg{width:100%;height:100%;display:block;overflow:visible;filter:drop-shadow(0 5px 7px color-mix(in srgb,var(--tool-c) 38%,transparent)) drop-shadow(0 0 9px color-mix(in srgb,var(--tool-a) 30%,transparent))}
+:root[data-theme] .tool-icon__gradient-white{stop-color:color-mix(in srgb,white 88%,var(--tool-b))}
+:root[data-theme] .tool-icon__gradient-a{stop-color:var(--tool-a)}
+:root[data-theme] .tool-icon__gradient-b{stop-color:var(--tool-b)}
+:root[data-theme] .tool-icon__gradient-c{stop-color:var(--tool-c)}
+:root[data-theme] .tool-icon__gradient-deep{stop-color:color-mix(in srgb,var(--tool-c) 62%,var(--ui-inset))}
 :root[data-theme] .tool-icon__shadow{fill:color-mix(in srgb,var(--page) 78%,transparent);opacity:.72}
 :root[data-theme] .tool-icon__orbit{fill:none;stroke:color-mix(in srgb,var(--tool-color) 25%,transparent);stroke-width:1.4;stroke-dasharray:2 8}
 :root[data-theme] :is(.tool-icon__platform-top,.tool-icon__platform-side,.tool-icon__platform-front,.tool-icon__solid,.tool-icon__side,.tool-icon__highlight,.tool-icon__soft,.tool-icon__glass){stroke:color-mix(in srgb,var(--text) 76%,var(--tool-a));stroke-width:1.45;stroke-linejoin:round;paint-order:stroke fill}
@@ -2533,12 +2538,12 @@
 :root[data-theme] .tool-icon__spark-fill{fill:var(--tool-b);filter:drop-shadow(0 0 5px color-mix(in srgb,var(--tool-b) 88%,transparent))}
 :root[data-theme] .tool-icon__threads{stroke:color-mix(in srgb,var(--tool-c) 62%,var(--text));stroke-width:1.55}
 :root[data-theme] .tool-icon__weave{stroke:var(--tool-b);stroke-width:3;filter:drop-shadow(0 0 3px color-mix(in srgb,var(--tool-b) 78%,transparent))}
-:root[data-theme] .tool-icon--announcement{--tool-a:color-mix(in srgb,rgb(255 92 116) 88%,var(--lime));--tool-b:color-mix(in srgb,rgb(255 205 86) 90%,var(--text));--tool-c:color-mix(in srgb,rgb(128 92 246) 86%,var(--focus))}
-:root[data-theme] .tool-icon--report{--tool-a:color-mix(in srgb,rgb(34 211 238) 90%,var(--lime));--tool-b:color-mix(in srgb,rgb(244 114 182) 88%,var(--text));--tool-c:color-mix(in srgb,rgb(59 130 246) 90%,var(--focus))}
-:root[data-theme] .tool-icon--production{--tool-a:color-mix(in srgb,rgb(52 211 153) 90%,var(--lime));--tool-b:color-mix(in srgb,rgb(251 191 36) 90%,var(--text));--tool-c:color-mix(in srgb,rgb(14 165 233) 88%,var(--focus))}
-:root[data-theme] .tool-icon--logbook{--tool-a:color-mix(in srgb,rgb(167 139 250) 90%,var(--lime));--tool-b:color-mix(in srgb,rgb(251 113 133) 88%,var(--text));--tool-c:color-mix(in srgb,rgb(96 165 250) 88%,var(--focus))}
-:root[data-theme] .tool-icon--lamination{--tool-a:color-mix(in srgb,rgb(251 146 60) 90%,var(--lime));--tool-b:color-mix(in srgb,rgb(253 224 71) 88%,var(--text));--tool-c:color-mix(in srgb,rgb(45 212 191) 90%,var(--focus))}
-:root[data-theme] .tool-icon--looms{--tool-a:color-mix(in srgb,rgb(6 182 212) 90%,var(--lime));--tool-b:color-mix(in srgb,rgb(74 222 128) 88%,var(--text));--tool-c:color-mix(in srgb,rgb(139 92 246) 90%,var(--focus))}
+:root[data-theme] .tool-icon--announcement{--tool-a:rgb(30 157 255);--tool-b:rgb(167 239 255);--tool-c:rgb(18 67 178)}
+:root[data-theme] .tool-icon--report{--tool-a:rgb(139 88 255);--tool-b:rgb(233 179 255);--tool-c:rgb(54 59 184)}
+:root[data-theme] .tool-icon--production{--tool-a:rgb(24 208 145);--tool-b:rgb(153 255 186);--tool-c:rgb(10 102 94)}
+:root[data-theme] .tool-icon--logbook{--tool-a:rgb(255 157 46);--tool-b:rgb(255 225 151);--tool-c:rgb(159 69 20)}
+:root[data-theme] .tool-icon--lamination{--tool-a:rgb(66 157 255);--tool-b:rgb(176 232 255);--tool-c:rgb(50 66 168)}
+:root[data-theme] .tool-icon--looms{--tool-a:rgb(37 204 237);--tool-b:rgb(154 245 255);--tool-c:rgb(55 90 180)}
 :root[data-theme] .report-entry>.tool-icon{width:70px;height:70px;flex-basis:70px;margin:-8px 0}
 :root[data-theme] .report-entry>.tool-icon>svg{width:100%;height:100%}
 :root[data-theme] .report-entry:active>.tool-icon{transform:scale(.96)}
@@ -2550,7 +2555,7 @@
 @media(hover:hover) and (pointer:fine){:root[data-theme] :is(.report-entry,.team-shortcut):hover .tool-icon{transform:translateY(-5px) rotate(-2deg);filter:drop-shadow(0 13px 14px color-mix(in srgb,var(--page) 78%,transparent)) drop-shadow(0 0 10px color-mix(in srgb,var(--tool-color) 18%,transparent))}}
 @media(max-width:420px){:root[data-theme] .team-shortcuts{gap:10px}:root[data-theme] .team-shortcut{width:78px;height:78px}:root[data-theme] .team-shortcut .tool-icon{width:76px;height:76px;flex-basis:76px}:root[data-theme] .report-entry>.tool-icon{width:62px;height:62px;flex-basis:62px}}
 @media(prefers-reduced-motion:reduce){:root[data-theme] .tool-icon,:root[data-theme] .team-shortcut{transition:none!important}:root[data-theme] :is(.report-entry,.team-shortcut):hover .tool-icon{transform:none}}
-@media(forced-colors:active){:root[data-theme] .tool-icon{color:ButtonText;filter:none}:root[data-theme] .tool-icon::before,:root[data-theme] .tool-icon__shadow,:root[data-theme] .tool-icon__orbit{display:none}:root[data-theme] :is(.tool-icon__platform-top,.tool-icon__platform-side,.tool-icon__platform-front,.tool-icon__solid,.tool-icon__side,.tool-icon__highlight,.tool-icon__soft,.tool-icon__glass){fill:Canvas;stroke:ButtonText}}
+@media(forced-colors:active){:root[data-theme] .tool-icon{color:ButtonText;filter:none}:root[data-theme] .tool-icon::before,:root[data-theme] .tool-icon__shadow,:root[data-theme] .tool-icon__orbit{display:none}:root[data-theme] :is(.tool-icon__platform-top,.tool-icon__platform-side,.tool-icon__platform-front,.tool-icon__solid,.tool-icon__side,.tool-icon__highlight,.tool-icon__soft,.tool-icon__glass){fill:Canvas!important;stroke:ButtonText}}
 /* Airier interface: icons remain free, groups use spacing rather than nested frames.
    Field boundaries and keyboard-only focus indicators remain visible. */
 :root[data-theme] :is(.about-button,.admin-entry,.admin-icon-button,.team-settings>summary,.dialog-close,.dialog-head .dialog-close){background:transparent;border-color:transparent;box-shadow:none;color:var(--lime)}
