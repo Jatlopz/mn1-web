@@ -1,6 +1,6 @@
 {
-  "version": "0.5.39",
+  "version": "0.5.40",
   "protocol": 1,
   "updated": "2026-12-02",
-  "notes": "Permite guardar y recuperar un borrador local de la bitácora antes de publicarla."
+  "notes": "Permite corregir bitácoras publicadas por su autor y conserva las versiones anteriores."
 }
