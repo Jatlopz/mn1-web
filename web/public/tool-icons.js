@@ -147,7 +147,7 @@ export function createToolIcon(toolId,doc=document){
  image.src=new URL(`./tool-art/${id}.png`,import.meta.url).href;
  image.alt='';
  image.decoding='async';
- image.onerror=()=>{image.hidden=true;svg.removeAttribute('hidden');};
+ image.onerror=()=>{image.hidden=true;wrap.classList.add('tool-icon--fallback');svg.removeAttribute('hidden');};
  wrap.append(image,svg);return wrap;
 }
 

@@ -1,6 +1,6 @@
 {
-  "version": "0.5.49",
+  "version": "0.5.50",
   "protocol": 1,
   "updated": "2026-12-02",
-  "notes": "El checklist de Espartanos abre la semana anterior, muestra su número y mantiene visible el progreso al desplazarse."
+  "notes": "Los iconos de herramientas usan un solo tono tomado del tema activo y conservan sus detalles y brillo."
 }
