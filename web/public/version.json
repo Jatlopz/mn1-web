@@ -1,5 +1,5 @@
 {
-  "version": "0.5.48",
+  "version": "0.5.49",
   "protocol": 1,
   "updated": "2026-12-02",
   "notes": "En Bitácora, Guardar borrador queda fijo arriba y Publicar al final de los procesos; se elimina Restablecer turno."

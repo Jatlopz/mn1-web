@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="es">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width,initial-scale=1">
+ <title>Checklist · prueba</title>
+ <link rel="stylesheet" href="../public/styles.css">
+ <link rel="stylesheet" href="../public/document-checklist.css">
+</head>
+<body>
+<script type="module">
+ import {createDocumentChecklist} from '../public/document-checklist.js';
+ let selected='';
+ const items=Array.from({length:25},(_,index)=>({id:'doc-'+index,title:'Documento '+(index+1),owner:'Supervisora Ficticia'}));
+ const api={identity:async()=>({id:'fixture-admin'}),authorized:async()=>true,read:async monday=>{selected=monday;return {items,checks:[],templateRevision:1,weekRevision:0};}};
+ const checklist=createDocumentChecklist(api,{root:document,now:()=>new Date(2026,11,2,16),getTeamId:()=> 'espartanos'});
+ await checklist.open();
+ document.title=selected==='2026-11-23'&&document.querySelector('.document-checklist-period')?.textContent==='Semana 48'&&document.querySelectorAll('.document-checklist-card').length===25?'PASS · Checklist':'FAIL · Checklist';
+</script>
+</body>
+</html>

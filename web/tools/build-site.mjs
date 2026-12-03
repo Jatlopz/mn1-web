@@ -202,7 +202,13 @@ const COMPAT_0547 = Object.freeze([
   'shift-logbook.60c7a6363d5e273e.js',
   'styles.a43e3f7bb1c36b65.css',
 ]);
-export const COMPAT_ASSETS = Object.freeze([...COMPAT_0523,...COMPAT_0524,...COMPAT_0525,...COMPAT_0526,...COMPAT_0527,...COMPAT_0528,...COMPAT_0529,...COMPAT_0530,...COMPAT_0531,...COMPAT_0532,...COMPAT_0533,...COMPAT_0534,...COMPAT_0535,...COMPAT_0536,...COMPAT_0537,...COMPAT_0538,...COMPAT_0539,...COMPAT_0540,...COMPAT_0541,...COMPAT_0542,...COMPAT_0543,...COMPAT_0544,...COMPAT_0545,...COMPAT_0546,...COMPAT_0547]);
+const COMPAT_0548 = Object.freeze([
+  'app.3b4327b9c344e1bb.js',
+  'document-checklist.a008e5132f5a39b0.js',
+  'shift-logbook.cdf76593c9040928.js',
+  'styles.2ea5b14bbfb1fab9.css',
+]);
+export const COMPAT_ASSETS = Object.freeze([...COMPAT_0523,...COMPAT_0524,...COMPAT_0525,...COMPAT_0526,...COMPAT_0527,...COMPAT_0528,...COMPAT_0529,...COMPAT_0530,...COMPAT_0531,...COMPAT_0532,...COMPAT_0533,...COMPAT_0534,...COMPAT_0535,...COMPAT_0536,...COMPAT_0537,...COMPAT_0538,...COMPAT_0539,...COMPAT_0540,...COMPAT_0541,...COMPAT_0542,...COMPAT_0543,...COMPAT_0544,...COMPAT_0545,...COMPAT_0546,...COMPAT_0547,...COMPAT_0548]);
 const COMPAT_0524_SET = new Set(COMPAT_0524);
 const COMPAT_0525_SET = new Set(COMPAT_0525);
 const COMPAT_0526_SET = new Set(COMPAT_0526);
@@ -227,6 +233,7 @@ const COMPAT_0544_SET = new Set(COMPAT_0544);
 const COMPAT_0545_SET = new Set(COMPAT_0545);
 const COMPAT_0546_SET = new Set(COMPAT_0546);
 const COMPAT_0547_SET = new Set(COMPAT_0547);
+const COMPAT_0548_SET = new Set(COMPAT_0548);
 const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 export const TOOL_ART = Object.freeze([
   {path:'tool-art/announcement.png',size:1477465,sha256:'5e56181825c0bcfe51d56461de314e295acdb394537f5d78e77a7bd28d9e2480'},
@@ -461,7 +468,9 @@ export async function buildSite(source, destination) {
   output['index.html'] = html;
   output[cssName] = css;
   for (const name of COMPAT_ASSETS) {
-    const release = COMPAT_0547_SET.has(name)
+    const release = COMPAT_0548_SET.has(name)
+      ? '0.5.48'
+      : COMPAT_0547_SET.has(name)
       ? '0.5.47'
       : COMPAT_0546_SET.has(name)
       ? '0.5.46'
