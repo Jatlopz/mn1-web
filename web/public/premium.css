@@ -2494,9 +2494,9 @@
 /* Tool illustrations share the floating, dimensional language used by Ideas and
    Add tools. Every pigment still comes from the active theme. */
 :root[data-theme] .tool-icon{
- --tool-a:rgb(71 211 238);
- --tool-b:rgb(255 204 102);
- --tool-c:rgb(139 92 246);
+ --tool-a:var(--lime);
+ --tool-b:color-mix(in srgb,var(--lime) 68%,white);
+ --tool-c:color-mix(in srgb,var(--lime) 42%,var(--ui-inset));
  --tool-color:var(--tool-a);
  --tool-color-2:var(--tool-b);
  --tool-ink:color-mix(in srgb,var(--tool-a) 44%,var(--text));
@@ -2513,7 +2513,8 @@
  transition:transform 160ms cubic-bezier(.23,1,.32,1),filter 160ms ease
 }
 :root[data-theme] .tool-icon::before{content:'';position:absolute;z-index:-1;width:94%;height:76%;border-radius:50%;background:radial-gradient(ellipse at 50% 55%,color-mix(in srgb,var(--tool-a) 58%,transparent),color-mix(in srgb,var(--tool-c) 24%,transparent) 42%,transparent 72%);filter:blur(12px);opacity:.95;transform:translateY(4px)}
-:root[data-theme] .tool-icon img{width:100%;height:100%;object-fit:contain;display:block;filter:drop-shadow(0 3px 6px color-mix(in srgb,var(--tool-a) 28%,transparent))}
+:root[data-theme] .tool-icon img{width:100%;height:100%;object-fit:contain;display:block;filter:grayscale(1) drop-shadow(0 3px 6px color-mix(in srgb,var(--tool-a) 28%,transparent))}
+:root[data-theme] .tool-icon:not(.tool-icon--checklist,.tool-icon--fallback)::after{content:'';position:absolute;inset:0;background:var(--lime);-webkit-mask:var(--tool-art-image) center/contain no-repeat;mask:var(--tool-art-image) center/contain no-repeat;mix-blend-mode:color;pointer-events:none}
 :root[data-theme] .tool-icon [hidden]{display:none!important}
 :root[data-theme] .tool-icon svg{width:100%;height:100%;display:block;overflow:visible;filter:drop-shadow(0 5px 7px color-mix(in srgb,var(--tool-c) 38%,transparent)) drop-shadow(0 0 9px color-mix(in srgb,var(--tool-a) 30%,transparent))}
 :root[data-theme] .tool-icon__gradient-white{stop-color:color-mix(in srgb,white 88%,var(--tool-b))}
@@ -2540,13 +2541,12 @@
 :root[data-theme] .tool-icon__spark-fill{fill:var(--tool-b);filter:drop-shadow(0 0 5px color-mix(in srgb,var(--tool-b) 88%,transparent))}
 :root[data-theme] .tool-icon__threads{stroke:color-mix(in srgb,var(--tool-c) 62%,var(--text));stroke-width:1.55}
 :root[data-theme] .tool-icon__weave{stroke:var(--tool-b);stroke-width:3;filter:drop-shadow(0 0 3px color-mix(in srgb,var(--tool-b) 78%,transparent))}
-:root[data-theme] .tool-icon--announcement{--tool-a:rgb(30 157 255);--tool-b:rgb(167 239 255);--tool-c:rgb(18 67 178)}
-:root[data-theme] .tool-icon--report{--tool-a:rgb(139 88 255);--tool-b:rgb(233 179 255);--tool-c:rgb(54 59 184)}
-:root[data-theme] .tool-icon--production{--tool-a:rgb(24 208 145);--tool-b:rgb(153 255 186);--tool-c:rgb(10 102 94)}
-:root[data-theme] .tool-icon--logbook{--tool-a:rgb(255 157 46);--tool-b:rgb(255 225 151);--tool-c:rgb(159 69 20)}
-:root[data-theme] .tool-icon--lamination{--tool-a:rgb(66 157 255);--tool-b:rgb(176 232 255);--tool-c:rgb(50 66 168)}
-:root[data-theme] .tool-icon--looms{--tool-a:rgb(37 204 237);--tool-b:rgb(154 245 255);--tool-c:rgb(55 90 180)}
-:root[data-theme] .tool-icon--checklist{--tool-a:rgb(39 200 218);--tool-b:rgb(178 245 255);--tool-c:rgb(47 96 171)}
+:root[data-theme] .tool-icon--announcement{--tool-art-image:url('./tool-art/announcement.png')}
+:root[data-theme] .tool-icon--report{--tool-art-image:url('./tool-art/report.png')}
+:root[data-theme] .tool-icon--production{--tool-art-image:url('./tool-art/production.png')}
+:root[data-theme] .tool-icon--logbook{--tool-art-image:url('./tool-art/logbook.png')}
+:root[data-theme] .tool-icon--lamination{--tool-art-image:url('./tool-art/lamination.png')}
+:root[data-theme] .tool-icon--looms{--tool-art-image:url('./tool-art/looms.png')}
 :root[data-theme] .report-entry>.tool-icon{width:70px;height:70px;flex-basis:70px;margin:-8px 0}
 :root[data-theme] .report-entry>.tool-icon>svg{width:100%;height:100%}
 :root[data-theme] .report-entry:active>.tool-icon{transform:scale(.96)}

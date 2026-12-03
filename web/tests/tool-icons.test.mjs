@@ -14,7 +14,7 @@ test('cada herramienta tiene una ilustración isométrica detallada y propia',()
  }
 });
 
-test('cada ilustración usa tres colores propios armonizados con la paleta activa',async()=>{
+test('cada ilustración conserva su detalle con un solo tono del tema activo',async()=>{
  const css=await readFile(new URL('../public/premium.css',import.meta.url),'utf8');
  assert.match(css,/\.tool-icon--announcement/);
  assert.match(css,/\.tool-icon--looms/);
@@ -23,7 +23,11 @@ test('cada ilustración usa tres colores propios armonizados con la paleta activ
  assert.match(css,/--tool-a:/);
  assert.match(css,/--tool-b:/);
  assert.match(css,/--tool-c:/);
- assert.ok((css.match(/\.tool-icon--\w+\{--tool-a:/g)||[]).length>=6);
+ assert.match(css,/--tool-a:var\(--lime\)/);
+ assert.match(css,/mix-blend-mode:color/);
+ assert.match(css,/filter:grayscale\(1\)/);
+ assert.ok((css.match(/\.tool-icon--\w+\{--tool-art-image:/g)||[]).length>=6);
+ assert.doesNotMatch(css,/\.tool-icon--\w+\{--tool-a:rgb\(/);
  const iconCss=css.slice(css.indexOf('Tool illustrations share'),css.indexOf('/* Airier interface'));
  assert.doesNotMatch(iconCss,/#[0-9a-f]{6}\b/i);
 });
