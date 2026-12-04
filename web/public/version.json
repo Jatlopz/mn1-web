@@ -1,6 +1,6 @@
 {
-  "version": "0.5.52",
+  "version": "0.5.53",
   "protocol": 1,
   "updated": "2026-12-04",
-  "notes": "Los reportes reconcilian procesos compartidos sin duplicarlos y exigen completar las eficiencias marcadas antes de compartir."
+  "notes": "La bitácora permite ordenar, agregar y quitar procesos de cada borrador y conserva la lista al reabrirla."
 }

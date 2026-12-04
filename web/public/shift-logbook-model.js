@@ -1,6 +1,7 @@
 const SHIFTS=new Set(['A','B','C']);
 const idPattern=/^[A-Za-z0-9][A-Za-z0-9_-]{0,47}$/;
 const clean=(value,limit)=>String(value??'').normalize('NFC').trim().replace(/\s+/g,' ').slice(0,limit);
+const nameKey=value=>clean(value,120).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('es');
 const localDate=date=>`${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
 
 /** The night shift belongs to the calendar day on which it started. */
@@ -31,12 +32,39 @@ export function createLogbookDraft({now=new Date(),supervisor=null,processes=[]}
  return {...timing,supervisorEmail:clean(supervisor?.email,254).toLocaleLowerCase('es'),supervisorName:logbookSupervisorName(supervisor),entries:processes.map(row=>({id:row.id,name:clean(row.name,120),active:true,note:''}))};
 }
 
+export function addLogbookEntry(entries,name,id){
+ const label=clean(name,120);
+ if(!label||String(name).normalize('NFC').trim().length>120||/[\u0000-\u001f\u007f]/.test(String(name)))throw Error('Escribe un nombre de proceso de hasta 120 caracteres.');
+ if(!idPattern.test(id)||entries.some(row=>row.id===id))throw Error('El identificador del proceso no es válido.');
+ if(entries.length>=40)throw Error('La bitácora admite hasta 40 procesos.');
+ if(entries.some(row=>nameKey(row.name)===nameKey(label)))throw Error('Ese proceso ya está en la lista.');
+ return [...entries,{id,name:label,active:true,note:''}];
+}
+
+export function moveLogbookEntry(entries,id,direction){
+ const index=entries.findIndex(row=>row.id===id),nextIndex=index+direction;
+ if(![-1,1].includes(direction)||index<0||nextIndex<0||nextIndex>=entries.length)return entries;
+ const next=[...entries];[next[index],next[nextIndex]]=[next[nextIndex],next[index]];return next;
+}
+
+export function removeLogbookEntry(entries,id){
+ if(entries.length<=1)throw Error('La bitácora debe conservar al menos un proceso.');
+ return entries.filter(row=>row.id!==id);
+}
+
 /** Restore editable fields only; process names and supervisor identity come from current data. */
 export function restoreLogbookDraft(current,saved){
- if(saved?.version!==1||!/^\d{4}-\d{2}-\d{2}$/.test(saved.date)||!Number.isFinite(Date.parse(saved.date+'T12:00:00'))||!SHIFTS.has(saved.shift)||!Array.isArray(saved.entries)||saved.entries.length>40)return null;
+ if(![1,2].includes(saved?.version)||!/^\d{4}-\d{2}-\d{2}$/.test(saved.date)||!Number.isFinite(Date.parse(saved.date+'T12:00:00'))||!SHIFTS.has(saved.shift)||!Array.isArray(saved.entries)||saved.entries.length<1||saved.entries.length>40)return null;
  const entries=new Map();
  for(const row of saved.entries){if(!idPattern.test(String(row?.id??''))||typeof row.active!=='boolean'||typeof row.note!=='string'||row.note.length>2000||entries.has(row.id))return null;entries.set(row.id,row);}
- return {...current,date:saved.date,shift:saved.shift,entries:current.entries.map(row=>{const savedRow=entries.get(row.id);return savedRow?{...row,active:savedRow.active,note:savedRow.note}:row;})};
+ if(saved.version===1)return {...current,date:saved.date,shift:saved.shift,entries:current.entries.map(row=>{const savedRow=entries.get(row.id);return savedRow?{...row,active:savedRow.active,note:savedRow.note}:row;})};
+ const currentNames=new Map(current.entries.map(row=>[row.id,row.name])),names=new Set(),restored=[];
+ for(const row of saved.entries){
+  if(typeof row.name!=='string'||!row.name.trim()||row.name.length>120||/[\u0000-\u001f\u007f]/.test(row.name))return null;
+  const name=currentNames.get(row.id)??clean(row.name,120),key=nameKey(name);
+  if(names.has(key))return null;names.add(key);restored.push({id:row.id,name,active:row.active,note:row.note});
+ }
+ return {...current,date:saved.date,shift:saved.shift,entries:restored};
 }
 
 export function validateLogbookDraft(value){
