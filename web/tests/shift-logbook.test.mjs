@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import {logbookTimingFor,logbookSupervisorName,createLogbookDraft,restoreLogbookDraft,validateLogbookDraft} from '../public/shift-logbook-model.js';
+import {logbookTimingFor,logbookSupervisorName,createLogbookDraft,restoreLogbookDraft,validateLogbookDraft,addLogbookEntry,moveLogbookEntry,removeLogbookEntry} from '../public/shift-logbook-model.js';
 import {createLogbookImages,logbookImageFileName,logbookShareMessage} from '../public/shift-logbook-image.js';
 
 const local=(year,month,day,hour,minute=0)=>new Date(year,month-1,day,hour,minute);
@@ -55,6 +55,23 @@ test('recupera un borrador incompleto sin aceptar nombres ni identidad guardados
  assert.equal(restored.entries[1].note,'');
  assert.equal(restored.shift,'C');
  assert.equal(restoreLogbookDraft(current,{...saved,entries:[{...saved.entries[0],note:'x'.repeat(2001)}]}),null);
+});
+
+test('agregar, ordenar y quitar procesos conserva el orden publicado y el borrador',()=>{
+ const current=createLogbookDraft({now:local(2026,12,4,15),supervisor:{email:'supervisor@fixture.invalid'},processes:[{id:'looms',name:'Telares'},{id:'other',name:'Otros'}]});
+ const extra='custom-00000000-0000-4000-8000-000000000001';
+ current.entries=addLogbookEntry(current.entries,'  Proceso de prueba  ',extra);
+ current.entries=moveLogbookEntry(current.entries,extra,-1);
+ current.entries=removeLogbookEntry(current.entries,'other');
+ current.entries[0].note='Seguimiento existente';
+ assert.deepEqual(validateLogbookDraft(current).entries.map(row=>row.name),['Telares','Proceso de prueba']);
+ const saved={version:2,date:current.date,shift:current.shift,entries:current.entries};
+ const restored=restoreLogbookDraft(createLogbookDraft({now:local(2026,12,5,8),supervisor:{email:'otra@fixture.invalid'},processes:[{id:'looms',name:'Telares'},{id:'other',name:'Otros'}]}),saved);
+ assert.deepEqual(restored.entries,current.entries);
+ assert.equal(restored.supervisorEmail,'otra@fixture.invalid');
+ assert.throws(()=>addLogbookEntry(current.entries,'Télares','custom-00000000-0000-4000-8000-000000000002'),/ya está/);
+ assert.throws(()=>removeLogbookEntry([current.entries[0]],'looms'),/al menos un proceso/);
+ assert.equal(restoreLogbookDraft(current,{...saved,entries:[...saved.entries,{...saved.entries[0]}]}),null);
 });
 
 test('genera el reporte de bitácora como PNG de alta resolución sin mutar el historial',()=>{
