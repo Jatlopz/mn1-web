@@ -47,3 +47,23 @@ test('una revocación pide login; un fallo de red conserva la sesión para reint
  await assert.rejects(session.identity(),/offline/);
  assert.equal(f.values.get(INSFORGE_SESSION_KEY),'saved');
 });
+
+test('usa el token renovado por el widget al vencer el acceso web',async()=>{
+ const f=fixture('saved');let clock=1_000_000;
+ const session=createPersistentInsforgeSession(f.client,f.storage,{now:()=>clock});
+ await session.identity();
+ f.values.set(INSFORGE_SESSION_KEY,'widget-token');clock=5_000_000;
+ await session.identity();
+ assert.ok(f.calls.includes('refresh:widget-token'));
+});
+
+test('reintenta una vez si el widget rota el token durante la renovación',async()=>{
+ const f=fixture('saved');const session=createPersistentInsforgeSession(f.client,f.storage,{now:f.now});
+ f.client.auth.refreshSession=async({refreshToken})=>{
+  f.calls.push(`refresh:${refreshToken}`);
+  if(refreshToken==='saved'){f.values.set(INSFORGE_SESSION_KEY,'widget-token');return {data:null,error:{statusCode:401,message:'rotated'}};}
+  return response('new-token',4600);
+ };
+ assert.equal(await session.identity(),account);
+ assert.deepEqual(f.calls.filter(call=>call.startsWith('refresh:')),['refresh:saved','refresh:widget-token']);
+});

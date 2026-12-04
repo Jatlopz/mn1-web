@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
   "applicationId": "com.mn1.avisos",
-  "versionCode": 26,
-  "versionName": "0.6.2-images",
-  "apkUrl": "https://jatlopz.github.io/mn1-web/downloads/mn1-26-1293d06065722339.apk",
-  "sha256": "1293d0606572233929295d793dc15e855e28c38ec57d5531a44fe39742919c67",
-  "sizeBytes": 25723269,
-  "notes": "Comparte y guarda las imágenes del reporte como archivos separados. Usa Settings → Actualizaciones; conserva los datos y no desinstales la aplicación."
+  "versionCode": 27,
+  "versionName": "0.6.3-bitacora-widget",
+  "apkUrl": "https://jatlopz.github.io/mn1-web/downloads/mn1-27-385b0ccfe0a0aa11.apk",
+  "sha256": "385b0ccfe0a0aa11cbf6a4d37d0f970d76b56ecd2e42c2210cdbdfd0f6fdd1a6",
+  "sizeBytes": 29323089,
+  "notes": "Widget de bitácoras recientes para supervisores en Android. Actualiza desde el widget sin abrir la app. Usa Settings → Actualizaciones; conserva tus datos y no desinstales la aplicación."
 }
