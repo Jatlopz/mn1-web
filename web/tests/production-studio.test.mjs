@@ -180,3 +180,24 @@ test('Conversión 2 llega a Sacos en instalaciones nuevas y en borradores anteri
  manual.enabled=false;assert.equal(openProductionData(old,null,context).report.rows['p-custom'],undefined);
  assert.equal(openProductionData(null,null,{...context,plantId:'polietileno'}).report.rows['conversion-2'],undefined);
 });
+
+test('un catálogo compartido reconcilia Conversión 2 sin duplicarla ni perder la captura local',()=>{
+ const local=defaultCatalog('sacos'),shared=structuredClone(local);
+ const second=shared.processes.find(p=>p.id==='conversion-2');second.id='p-shared-conversion-2';
+ const draft=createProductionReport(local,context);
+ Object.assign(draft.rows['conversion-2'],{active:true,target:'20000',actual:'18500',comment:'Producción normal'});
+ const opened=openProductionData(shared,draft,context);
+ assert.equal(opened.report.rows['conversion-2'],undefined);
+ assert.equal(opened.report.rows[second.id].actual,'18500');
+ assert.equal(opened.report.rows[second.id].active,true);
+ assert.equal(Object.values(opened.report.rows).filter(row=>row.name==='Conversión 2').length,1);
+ const again=openProductionData(shared,opened.report,context);
+ assert.deepEqual(again.report.rows,opened.report.rows);
+ const conflicting=createProductionReport(shared,context);
+ conflicting.rows['conversion-2']=structuredClone(draft.rows['conversion-2']);
+ conflicting.rows[second.id].active=true;conflicting.rows[second.id].comment='Estado contrario';
+ conflicting.catalogSnapshot.processes.push(local.processes.find(p=>p.id==='conversion-2'));
+ const unresolved=openProductionData(shared,conflicting,context);
+ assert.match(unresolved.warning,/dos capturas distintas/);
+ assert.equal(Object.values(unresolved.report.rows).filter(row=>row.name==='Conversión 2').length,2);
+});

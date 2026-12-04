@@ -219,7 +219,12 @@ const COMPAT_0550 = Object.freeze([
   'insforge-admin.96091c970cf6e94b.js',
   'cloud-workspace.c9d15239d203042c.js',
 ]);
-export const COMPAT_ASSETS = Object.freeze([...COMPAT_0523,...COMPAT_0524,...COMPAT_0525,...COMPAT_0526,...COMPAT_0527,...COMPAT_0528,...COMPAT_0529,...COMPAT_0530,...COMPAT_0531,...COMPAT_0532,...COMPAT_0533,...COMPAT_0534,...COMPAT_0535,...COMPAT_0536,...COMPAT_0537,...COMPAT_0538,...COMPAT_0539,...COMPAT_0540,...COMPAT_0541,...COMPAT_0542,...COMPAT_0543,...COMPAT_0544,...COMPAT_0545,...COMPAT_0546,...COMPAT_0547,...COMPAT_0548,...COMPAT_0549,...COMPAT_0550]);
+const COMPAT_0551 = Object.freeze([
+  'app.b1ccc0f32f803cc2.js',
+  'team-tool-library.a57f116126905137.js',
+  'cloud-workspace.2bd24b85a2d195c7.js',
+]);
+export const COMPAT_ASSETS = Object.freeze([...COMPAT_0523,...COMPAT_0524,...COMPAT_0525,...COMPAT_0526,...COMPAT_0527,...COMPAT_0528,...COMPAT_0529,...COMPAT_0530,...COMPAT_0531,...COMPAT_0532,...COMPAT_0533,...COMPAT_0534,...COMPAT_0535,...COMPAT_0536,...COMPAT_0537,...COMPAT_0538,...COMPAT_0539,...COMPAT_0540,...COMPAT_0541,...COMPAT_0542,...COMPAT_0543,...COMPAT_0544,...COMPAT_0545,...COMPAT_0546,...COMPAT_0547,...COMPAT_0548,...COMPAT_0549,...COMPAT_0550,...COMPAT_0551]);
 const COMPAT_0524_SET = new Set(COMPAT_0524);
 const COMPAT_0525_SET = new Set(COMPAT_0525);
 const COMPAT_0526_SET = new Set(COMPAT_0526);
@@ -480,7 +485,9 @@ export async function buildSite(source, destination) {
   output['index.html'] = html;
   output[cssName] = css;
   for (const name of COMPAT_ASSETS) {
-    const release = COMPAT_0550.includes(name)
+    const release = COMPAT_0551.includes(name)
+      ? '0.5.51'
+      : COMPAT_0550.includes(name)
       ? '0.5.50'
       : COMPAT_0549_SET.has(name)
       ? '0.5.49'

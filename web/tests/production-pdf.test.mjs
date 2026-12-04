@@ -30,7 +30,7 @@ test('no se genera un PDF con datos incompletos y el nombre no admite rutas',()=
 
 test('genera una imagen recortada por página y conserva los valores del reporte',async()=>{
  const {defaultCatalog}=await import('../public/plant-catalog.js');const {createProductionReport}=await import('../public/production-model.js');
- const catalog=defaultCatalog('sacos'),report=createProductionReport(catalog,{teamId:'fixture',teamName:'Equipo ficticio',date:'2026-11-09'});for(const row of Object.values(report.rows))row.active=false;Object.assign(report.rows.extrusion,{target:'10,000',actual:'10,504.4'});const before=JSON.stringify(report),captures=[],canvases=[];
+ const catalog=defaultCatalog('sacos'),report=createProductionReport(catalog,{teamId:'fixture',teamName:'Equipo ficticio',date:'2026-11-09'});for(const row of Object.values(report.rows)){row.active=false;row.includeEfficiency=false;}Object.assign(report.rows.extrusion,{target:'10,000',actual:'10,504.4',includeEfficiency:true});const before=JSON.stringify(report),captures=[],canvases=[];
  const createCanvas=()=>{const canvas={width:0,height:0,getContext:()=>({scale(){},fillRect(){},fillText(t){captures.push(String(t));},measureText:t=>({width:String(t).length*4}),drawImage(){}}),toDataURL:type=>type==='image/png'?'data:image/png;base64,AAAA':'data:image/jpeg;base64,'+Buffer.from(jpeg).toString('base64')};canvases.push(canvas);return canvas;};
  const images=createProductionImages(report,catalog,{createCanvas});assert.deepEqual(images.map(i=>i.section),['Eficiencia y desperdicio','Estatus de planta']);assert.ok(images.every(i=>i.dataUrl.startsWith('data:image/png;base64,')));assert.ok(canvases.every(canvas=>canvas.width===2856&&canvas.height<=4096));assert.ok(captures.some(t=>t.includes('10,504.4')));assert.equal(JSON.stringify(report),before);
 });
@@ -40,8 +40,8 @@ test('PDF y mensaje conservan las fechas separadas y exportan sólo las eficienc
  const {createProductionReport}=await import('../public/production-model.js');
  const {productionShareMessage}=await import('../public/production-pdf.js');
  const c=defaultCatalog('sacos'),r=createProductionReport(c,{teamId:'fixture',teamName:'Equipo ficticio',now:new Date('2026-10-25T07:00:00')});
- for(const row of Object.values(r.rows))row.active=false;
- Object.assign(r.rows.extrusion,{target:'100',actual:'80',efficiencyComment:'Paro de prueba'});
+ for(const row of Object.values(r.rows)){row.active=false;row.includeEfficiency=false;}
+ Object.assign(r.rows.extrusion,{target:'100',actual:'80',efficiencyComment:'Paro de prueba',includeEfficiency:true});
  const drawn=[];
  const createCanvas=()=>{const lines=[];drawn.push(lines);const ctx={scale(){},fillRect(){},fillText:t=>lines.push(String(t)),measureText:t=>({width:String(t).length*4})};return {getContext:()=>ctx,toDataURL:()=> 'data:image/jpeg;base64,'+Buffer.from(jpeg).toString('base64')};};
  const pdf=createProductionPdf(r,c,{createCanvas});
@@ -52,7 +52,21 @@ test('PDF y mensaje conservan las fechas separadas y exportan sólo las eficienc
  assert.match(productionShareMessage(r,new Date(2026,9,25,7)),/turno TC.*turno TA.*25\/10\/2026\.$/);
 });
 
-test('el PDF usa el encabezado solicitado, barras por umbral y resalta activos sin mostrar datos inactivos',async()=>{
+test('Imprenta detenida aparece con cero en eficiencias y con motivo en estatus',async()=>{
+ const {defaultCatalog}=await import('../public/plant-catalog.js');
+ const {createProductionReport}=await import('../public/production-model.js');
+ const c=defaultCatalog('sacos'),r=createProductionReport(c,{teamId:'fixture',teamName:'Equipo ficticio',date:'2026-12-04'});
+ for(const row of Object.values(r.rows))row.includeEfficiency=false;
+ Object.assign(r.rows.imprenta,{active:false,includeEfficiency:true,target:'20000',actual:'0',efficiencyComment:'Paro durante 12 horas',comment:'Paro durante 12 horas'});
+ const drawn=[];
+ const createCanvas=()=>{const lines=[];drawn.push(lines);return {getContext:()=>({scale(){},fillRect(){},fillText:t=>lines.push(String(t)),measureText:t=>({width:String(t).length*4})}),toDataURL:()=> 'data:image/jpeg;base64,'+Buffer.from(jpeg).toString('base64')};};
+ createProductionPdf(r,c,{createCanvas});
+ assert.ok(drawn[0].includes('Imprenta (m)'));
+ assert.ok(drawn[0].some(value=>value.includes('Paro durante 12 horas')));
+ assert.ok(drawn[1].some(value=>value.includes('Paro durante 12 horas')));
+});
+
+test('el PDF usa el encabezado solicitado, barras por umbral y muestra notas de procesos inactivos',async()=>{
  const {normalizeCatalog}=await import('../public/plant-catalog.js');const {createProductionReport}=await import('../public/production-model.js');
  const c=normalizeCatalog({processes:[79,80,89,90,100].map(n=>({id:'p'+n,name:'Proceso '+n,unit:'kg',efficiency:true}))},'sacos');
  const r=createProductionReport(c,{teamId:'fixture',teamName:'Equipo ficticio',date:'2026-10-25'});
@@ -64,7 +78,8 @@ test('el PDF usa el encabezado solicitado, barras por umbral y resalta activos s
  const bars=rectangles.filter(r=>r.h===10&&['#c92532','#d97706','#237b80'].includes(r.color));assert.deepEqual(bars.map(r=>r.color),['#c92532','#d97706','#d97706','#237b80','#237b80']);
  assert.ok(drawn.flat().some(t=>t.text==='OK'&&t.color==='#ffffff'&&t.font.startsWith('700 14px')),'OK grande y claro al cumplir 100%');const ok=drawn.flat().find(t=>t.text==='OK');const cell=rectangles.find(r=>r.page===1&&r.color==='#218547'&&r.w===159);assert.ok(cell);assert.equal(ok.x,cell.x+(cell.w-8)/2);assert.equal(ok.y,cell.y+(cell.h-14)/2);const status=drawn.at(-1);assert.ok(status.some(t=>t.text==='En funcionamiento'&&t.color==='#17633e'));
  assert.ok(rectangles.some(r=>r.page===drawn.length&&r.color==='#dff3e7'));
- for(const token of ['PRODUCTO_OCULTO','ACCION_OCULTA','COMENTARIO_OCULTO','Sin indicar','Sin observaciones'])assert.ok(!status.some(t=>t.text.includes(token)),token);
+ for(const token of ['PRODUCTO_OCULTO','ACCION_OCULTA','Sin indicar','Sin observaciones'])assert.ok(!status.some(t=>t.text.includes(token)),token);
+ assert.ok(status.some(t=>t.text.includes('COMENTARIO_OCULTO')));
  assert.ok(status.some(t=>t.text.includes('Producto activo')));assert.equal(JSON.stringify(r),before);
 });
 

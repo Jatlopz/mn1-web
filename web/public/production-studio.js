@@ -6,6 +6,31 @@ const clone = value => JSON.parse(JSON.stringify(value));
 const fmt = value => value === null ? 'Sin datos' : new Intl.NumberFormat('es-HN', {maximumFractionDigits:2}).format(value);
 const plantName = id => id === 'sacos' ? 'Sacos' : id === 'polietileno' ? 'Polietileno' : id;
 const dateLabel = value => /^\d{4}-\d{2}-\d{2}$/.test(value) ? value.split('-').reverse().join('/') : value;
+const processNameKey = value => String(value??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('es').replace(/\s+/g,' ').trim();
+const hasProductionCapture = row => row?.active===true||['product','action','comment','efficiencyComment','runningCount','target','actual','wasteActual','wasteBase','wasteAmount'].some(key=>String(row?.[key]??'').trim()!=='');
+
+function alignDraftWithSharedCatalog(catalog,report){
+  let conflict=false;
+  let definitions=report.catalogSnapshot.processes;
+  for(const process of catalog.processes.filter(p=>p.enabled)){
+    const matches=Object.entries(report.rows).filter(([id,row])=>id!==process.id&&!catalog.processes.some(p=>p.id===id)&&processNameKey(row.name)===processNameKey(process.name));
+    if(matches.length!==1)continue;
+    const [oldId,oldRow]=matches[0],current=report.rows[process.id];
+    if(current&&hasProductionCapture(current)&&hasProductionCapture(oldRow)){
+      conflict=true;continue;
+    }
+    const preserved=current&&hasProductionCapture(current)?current:oldRow;
+    const oldIndex=definitions.findIndex(p=>p.id===oldId);
+    const nextDefinitions=definitions.filter(p=>p.id!==oldId&&p.id!==process.id);
+    nextDefinitions.splice(oldIndex<0?nextDefinitions.length:Math.min(oldIndex,nextDefinitions.length),0,clone(process));
+    const rows={...report.rows};delete rows[oldId];delete rows[process.id];
+    rows[process.id]={...preserved,name:process.name,unit:hasProductionCapture(preserved)?preserved.unit:process.unit};
+    report.catalogSnapshot.processes=nextDefinitions;
+    definitions=nextDefinitions;
+    report.rows=Object.fromEntries(nextDefinitions.map(p=>[p.id,rows[p.id]]).filter(([,row])=>row));
+  }
+  return conflict?'Hay dos capturas distintas del mismo proceso. Revisa las filas duplicadas antes de preparar el reporte.':'';
+}
 
 // Product recall is local to a plant/process, separate from the administrator's catalogue.
 export const productionProductsKey = plant => 'mn1.production.products.'+catalogKey(plant);
@@ -105,7 +130,8 @@ export function openProductionData(rawCatalog,rawDraft,context){
   const plant=context.plantId;
   const catalog=normalizeCatalog(rawCatalog,plant);
   const report=normalizeProductionReport(rawDraft,catalog,context);
-  if(plant!=='sacos')return {catalog,report};
+  const sharedWarning=rawCatalog?alignDraftWithSharedCatalog(catalog,report):'';
+  if(plant!=='sacos')return {catalog,report,warning:sharedWarning};
   const isSecond=p=>p.id==='conversion-2'||/^(?:conversi[oó]n|convertidora)\s*[-#]?\s*0?2$/i.test(p.name.trim());
   const anchor=list=>list.findIndex(p=>p.id==='conversion-3');
   const insert=(list,p)=>{const i=anchor(list);list.splice(i<0?list.length:i,0,p);};
@@ -126,14 +152,17 @@ export function openProductionData(rawCatalog,rawDraft,context){
     insert(definitions,second);
     report.rows=Object.fromEntries(definitions.map(p=>[p.id,p.id===second.id?row:report.rows[p.id]]));
   }
-  return {catalog,report};
+  return {catalog,report,warning:sharedWarning};
 }
 
 /** Applying a catalogue is explicit. Existing values retain their original measurement unit. */
 export function reconcileProductionCatalog(report, catalog) {
   const next = createProductionReport(catalog, report);
   for (const [id, row] of Object.entries(next.rows)) {
-    if (report.rows[id]) next.rows[id] = {...clone(report.rows[id]), name:row.name};
+    const matching=Object.entries(report.rows).filter(([oldId,old])=>processNameKey(old.name)===processNameKey(row.name)&&oldId!==id);
+    if(report.rows[id]&&hasProductionCapture(report.rows[id])&&matching.some(([,old])=>hasProductionCapture(old)))throw Error(row.name+': hay dos capturas distintas. Resuélvelas antes de aplicar el catálogo.');
+    const source=report.rows[id]&&hasProductionCapture(report.rows[id])?report.rows[id]:matching.length===1?matching[0][1]:report.rows[id];
+    if(source)next.rows[id] = {...clone(source), name:row.name};
   }
   return next;
 }
@@ -344,7 +373,7 @@ const waste=node('div','prod-chart-waste'),wasteHead=node('div','prod-chart-wast
     if(focusId){const activeCard=[...grid.children].find(card=>card.dataset.rowId===focusId);activeCard?.querySelector('[role=switch]')?.focus({preventScroll:true});}
   }
   function renderEfficiency(){
-    effPanel.replaceChildren(node('h2','prod-panel-title','Eficiencias del turno'),button('↕ Ordenar procesos','prod-text-button',openOrder),node('p','prod-hint','Ingresa la meta y la producción real. La meta de desperdicio se configura en Valores fijos.'));
+    effPanel.replaceChildren(node('h2','prod-panel-title','Eficiencias del turno'),button('↕ Ordenar procesos','prod-text-button',openOrder),node('p','prod-hint','Cada proceso marcado necesita meta y producción real. Si estuvo detenido, ingresa 0 y explica el paro; si no corresponde al turno, desmarca su inclusión.'));
     const headings=node('div','prod-efficiency-headings');headings.setAttribute('aria-hidden','true');const group=node('div','prod-efficiency-heading-group');for(const text of ['Proceso / unidad','Meta','Producción real','Eficiencia','Desp. meta %','Desp. real %',''])group.append(node('span','',text));headings.append(group);const cards=node('div','prod-efficiency-grid');effPanel.append(headings,cards);
     for(const [id,row] of productionOrderedRows(report,processOrder)){
       const card=node('article','prod-efficiency-card');card.dataset.rowId=id;const head=node('div','prod-process-head'),label=node('label','prod-check'),check=node('input');check.type='checkbox';check.checked=row.includeEfficiency;label.append(check,node('strong','',row.name||id));head.append(label);card.append(head);
@@ -354,7 +383,7 @@ const waste=node('div','prod-chart-waste'),wasteHead=node('div','prod-chart-wast
       const reason=inputField('Razón / comentario de eficiencia',row.efficiencyComment??row.comment??'',v=>{rowEdit(id,'efficiencyComment',v);update();},{multiline:true,max:2000});
       const reasonHint=node('p','prod-hint','Obligatorio cuando la eficiencia es menor del 90 %.');reason.append(reasonHint);
       const reasonNote=node('span','prod-reason-note'),ok=node('strong','prod-efficiency-ok','OK');ok.setAttribute('aria-label','Eficiencia de al menos 90 %');
-      const update=()=>{const result=calculateEfficiency(row),required=requiresEfficiencyReason(row);ok.hidden=!efficiencyMeetsTarget(row);outcome.textContent=result.efficiency===null?(hasEfficiencyInput(row)?'Completa la captura':'No se incluirá'):fmt(result.efficiency)+' %';wasteResult.textContent=result.wasteActual===null?'':fmt(result.wasteActual)+' %';outcome.dataset.level=result.efficiency===null?'empty':required?'below':'met';reason.hidden=!required&&!(row.efficiencyComment??row.comment??'').trim();reason.querySelector('textarea').required=required;reasonHint.hidden=!required;reasonNote.hidden=!required;reasonNote.textContent=(row.efficiencyComment??row.comment??'').trim()?'Motivo registrado':'Añade el motivo';reasonNote.dataset.pending=String(required&&!(row.efficiencyComment??row.comment??'').trim());};
+      const update=()=>{const result=calculateEfficiency(row),required=requiresEfficiencyReason(row);ok.hidden=!efficiencyMeetsTarget(row);outcome.textContent=result.efficiency===null?'Completa la captura':fmt(result.efficiency)+' %';wasteResult.textContent=result.wasteActual===null?'':fmt(result.wasteActual)+' %';outcome.dataset.level=result.efficiency===null?'empty':required?'below':'met';reason.hidden=!required&&!(row.efficiencyComment??row.comment??'').trim();reason.querySelector('textarea').required=required;reasonHint.hidden=!required;reasonNote.hidden=!required;reasonNote.textContent=(row.efficiencyComment??row.comment??'').trim()?'Motivo registrado':'Añade el motivo';reasonNote.dataset.pending=String(required&&!(row.efficiencyComment??row.comment??'').trim());};
       check.addEventListener('change',()=>{row.includeEfficiency=check.checked;content.hidden=!check.checked;excluded.hidden=check.checked;stamp();update();});
       const grid=node('div','prod-efficiency-capture');grid.append(inputField('Meta',row.target,v=>{rowEdit(id,'target',v);update();},{numeric:true,max:32}),inputField('Producción real',row.actual,v=>{rowEdit(id,'actual',v);update();},{numeric:true,max:32}));
       const resultWrap=node('div','prod-result-wrap');resultWrap.append(node('span','','Eficiencia'),outcome,reasonNote,ok);

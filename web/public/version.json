@@ -1,6 +1,6 @@
 {
-  "version": "0.5.51",
+  "version": "0.5.52",
   "protocol": 1,
   "updated": "2026-12-04",
-  "notes": "La sesión de supervisión en Android se comparte de forma privada con el widget de historial de bitácoras."
+  "notes": "Los reportes reconcilian procesos compartidos sin duplicarlos y exigen completar las eficiencias marcadas antes de compartir."
 }
