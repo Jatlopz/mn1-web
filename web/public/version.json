@@ -1,6 +1,6 @@
 {
-  "version": "0.5.50",
+  "version": "0.5.51",
   "protocol": 1,
-  "updated": "2026-12-02",
-  "notes": "Los iconos de herramientas usan un solo tono tomado del tema activo y conservan sus detalles y brillo."
+  "updated": "2026-12-04",
+  "notes": "La sesión de supervisión en Android se comparte de forma privada con el widget de historial de bitácoras."
 }

@@ -20,13 +20,21 @@ export function createPersistentInsforgeSession(client,storage,{now=()=>Date.now
  }
  async function renew(token){
   try{return await accept(unwrap(await client.auth.refreshSession({refreshToken:token})));}
-  catch(error){if(unauthorized(error)){await clear();return null;}throw error;}
+  catch(error){
+   if(unauthorized(error)){
+    const latest=await storage.getText(INSFORGE_SESSION_KEY);
+    if(latest&&latest!==token)return accept(unwrap(await client.auth.refreshSession({refreshToken:latest})));
+    await clear();return null;
+   }
+   throw error;
+  }
  }
  async function identity(){
   if(user&&accessToken&&expiresAt(accessToken)>now()+60000)return user;
   if(restoring)return restoring;
   restoring=(async()=>{
-   const token=refreshToken||await storage.getText(INSFORGE_SESSION_KEY);
+   const stored=await storage.getText(INSFORGE_SESSION_KEY);
+   const token=stored||refreshToken;
    if(!token)return null;
    return renew(token);
   })();
