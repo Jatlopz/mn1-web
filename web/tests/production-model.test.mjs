@@ -84,18 +84,29 @@ test('normalizar conserva fecha, valores incompletos y contexto de equipo y no m
  assert.throws(()=>productionDraftKey('../unsafe'));
 });
 
-test('eficiencias vacías se omiten; una captura parcial exige completarse y cero real sí cuenta',async()=>{
+test('las eficiencias marcadas exigen captura explícita y cero real sí cuenta',async()=>{
  const {efficiencyRows}=await import('../public/production-model.js');
  const c=defaultCatalog('sacos'),r=createProductionReport(c,context);
  for(const row of Object.values(r.rows))row.active=false;
  assert.deepEqual(efficiencyRows(r),[]);
- assert.deepEqual(validateProductionReport(r,c),[]);
+ assert.ok(validateProductionReport(r,c).some(error=>/Imprenta.*meta y producción real/i.test(error)));
+ for(const [id,row] of Object.entries(r.rows))if(id!=='extrusion')row.includeEfficiency=false;
  r.rows.extrusion.target='100';
  assert.equal(efficiencyRows(r).length,1,'una meta ingresada sin producción requiere completar la captura');
  assert.ok(validateProductionReport(r,c).some(error=>/producción real/i.test(error)));
  r.rows.extrusion.actual='0';r.rows.extrusion.efficiencyComment='Sin producción por avería';
  assert.equal(efficiencyRows(r).length,1);
  assert.equal(efficiencyRows(r)[0][1].actual,'0');assert.deepEqual(validateProductionReport(r,c),[]);
+});
+
+test('el reporte detiene procesos duplicados y muestra la observación de uno inactivo',()=>{
+ const c=defaultCatalog('sacos'),r=createProductionReport(c,context);
+ for(const row of Object.values(r.rows))row.includeEfficiency=false;
+ r.rows['conversion-2'].name='Conversión 2';
+ r.rows['conversion-3'].name='Conversión 2';
+ assert.ok(validateProductionReport(r,c).some(error=>/aparece dos veces/i.test(error)));
+ r.rows.imprenta.comment='12 horas de paro por mantenimiento';
+ assert.match(productionStatusDisplay(r.rows.imprenta).observations,/12 horas de paro/);
 });
 
 test('se exige una razón al obtener menos del 90% y se conserva al guardar',()=>{
@@ -163,10 +174,10 @@ test('bandas de gráfica respetan exactamente los límites80 y90',async()=>{
  assert.equal(efficiencyBand({target:'',actual:''}),'empty');
 });
 
-test('estatus inactivo oculta campos auxiliares sin borrar valores guardados',async()=>{
+test('estatus inactivo conserva la observación de paro sin mostrar producto ni cantidades',async()=>{
  const {productionStatusDisplay}=await import('../public/production-model.js');
  const row={active:false,product:'Producto ficticio',action:'Producción',comment:'Nota conservada',runningCount:'2',totalCount:'3'};const before=JSON.stringify(row);
- assert.deepEqual(productionStatusDisplay(row),{active:false,status:'Inactivo',productAction:'',observations:''});
+ assert.deepEqual(productionStatusDisplay(row),{active:false,status:'Inactivo',productAction:'',observations:'Nota conservada'});
  assert.equal(JSON.stringify(row),before);
  const active=productionStatusDisplay({...row,active:true});assert.equal(active.active,true);assert.equal(active.status,'En funcionamiento');assert.equal(active.productAction,'Producto ficticio · Producción');assert.equal(active.observations,'2/3 máquinas · Nota conservada');
 });

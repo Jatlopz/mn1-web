@@ -109,12 +109,15 @@ export function validateProductionReport(report,catalog) {
  if(entries.length>PROCESS_LIMITS.processes)errors.push('El reporte admite hasta 40 procesos.');
  let definitions=[];
  try{definitions=normalizeCatalog(report.catalogSnapshot??catalog,report.plantId??catalog?.plantId??'sacos').processes;}catch{errors.push('El catálogo del reporte no es válido.');}
+ const names=new Map();
  for(const [id,row] of entries){
   const process=definitions.find(p=>p.id===id);const label=text(row?.name??process?.name)||id;
+  const nameKey=label.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('es').replace(/\s+/g,' ').trim();
+  if(names.has(nameKey))errors.push(label+': aparece dos veces en el reporte. Revisa el catálogo y conserva una sola fila.');else names.set(nameKey,id);
   if(!isProcessId(id)||!row||typeof row!=='object'||Array.isArray(row)){errors.push(label+': fila de proceso no válida.');continue;}
   if(row.active!=null&&row.active!==true&&row.active!==false)errors.push(label+': el estatus no es válido.');
   if(typeof row.includeEfficiency!=='boolean')errors.push(label+': confirma si se incluye en eficiencias.');
-  if(row.includeEfficiency===true&&hasEfficiencyInput(row)){const result=calculateEfficiency(row);for(const error of result.errors)errors.push(label+': '+error);if(!text(row.unit,24))errors.push(label+': indica la unidad de producción.');if(requiresEfficiencyReason(row)&&!text(row.efficiencyComment??row.comment,2000))errors.push(label+': agrega una razón o comentario porque la eficiencia es menor del 90 %.');}
+  if(row.includeEfficiency===true){if(!hasEfficiencyInput(row))errors.push(label+': ingresa meta y producción real (usa 0 si no produjo), o desmarca su inclusión en eficiencias.');else{const result=calculateEfficiency(row);for(const error of result.errors)errors.push(label+': '+error);if(!text(row.unit,24))errors.push(label+': indica la unidad de producción.');if(requiresEfficiencyReason(row)&&!text(row.efficiencyComment??row.comment,2000))errors.push(label+': agrega una razón o comentario porque la eficiencia es menor del 90 %.');}}
   const running=decimal(row.runningCount),total=decimal(row.totalCount);if(total.kind==='invalid'||(total.kind==='number'&&!Number.isSafeInteger(total.value)))errors.push(label+': el total debe ser un entero no negativo.');
   if(running.kind!=='missing'){
    if(running.kind!=='number'||total.kind!=='number'||!Number.isSafeInteger(running.value)||!Number.isSafeInteger(total.value)||running.value>total.value)errors.push(label+': las cantidades operativas deben ser enteros no negativos y la cantidad activa no puede superar el total.');
@@ -123,7 +126,7 @@ export function validateProductionReport(report,catalog) {
  return errors;
 }
 
-/** A blank machine is omitted; a partially captured machine must still be validated. */
+/** Only explicitly captured rows enter the image; validation blocks blank included rows before export. */
 export function hasEfficiencyInput(row={}) {
  const wasteKeys=row.wasteMode==='calculated'?['wasteBase','wasteAmount']:['wasteActual'];
  return ['target','actual',...wasteKeys].some(key=>row[key]!==null&&row[key]!==undefined&&String(row[key]).trim()!=='');
@@ -169,5 +172,5 @@ export function productionStatusDisplay(row={}) {
  const active=row.active===true;
  return {active,status:active?'En funcionamiento':'Inactivo',
   productAction:active?[row.product,row.action].filter(Boolean).join(' · '):'',
-  observations:active?[row.runningCount!==''&&row.runningCount!=null&&row.totalCount!==''&&row.totalCount!=null?row.runningCount+'/'+row.totalCount+' '+productionCountLabels(row).noun:'',row.comment].filter(Boolean).join(' · '):''};
+  observations:[active&&row.runningCount!==''&&row.runningCount!=null&&row.totalCount!==''&&row.totalCount!=null?row.runningCount+'/'+row.totalCount+' '+productionCountLabels(row).noun:'',row.comment].filter(Boolean).join(' · ')};
 }
