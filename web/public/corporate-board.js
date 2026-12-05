@@ -12,10 +12,10 @@ export function validateBoardDraft(value){
 export function localBoardDate(iso){if(!iso)return '';const d=new Date(iso);if(!Number.isFinite(d.valueOf()))return '';return new Date(d.valueOf()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);}
 export function boardIndicators(notes,now=Date.now()){return notes.reduce((c,n)=>{if(n.archived||n.status==='done')return c;c.pending++;if(n.due_at&&Date.parse(n.due_at)<now)c.overdue++;if(n.remind_at&&Date.parse(n.remind_at)<=now)c.reminders++;return c;},{pending:0,overdue:0,reminders:0});}
 export function installCorporateBoard({client,root=document,syncViewport=()=>{},onSessionChange=async()=>{},confirmDiscard=message=>globalThis.confirm(message)}){
- const dialog=root.getElementById('board-dialog');if(!dialog)return {open(){}};
- const $=id=>root.getElementById(id),list=$('board-notes'),form=$('board-editor'),feedback=$('board-status');
- let identity=null,epoch=0,loading=false,canPublish=false,owner=false,notes=[],offset=0,editing=null,dirty=false,saving=false,supervisors=[],reminderTimer=null;
- let authBusy=false,resetEmail='',resetToken='',afterSignIn=null;
+ const dialog=root.getElementById('board-dialog'),accountDialog=root.getElementById('cloud-dialog');if(!dialog||!accountDialog)return {open(){},openAccount(){}};
+ const $=id=>root.getElementById(id),list=$('board-notes'),form=$('board-editor'),feedback=$('board-status'),loginFeedback=$('board-login-status');
+ let identity=null,activeUser=null,epoch=0,loading=false,canPublish=false,owner=false,notes=[],offset=0,editing=null,dirty=false,saving=false,supervisors=[],reminderTimer=null;
+ let authBusy=false,resetEmail='',resetToken='',afterSignIn=null,pendingBoard=false;
  const alerted=new Set();
  function clearSecrets(){
   resetEmail='';resetToken='';
@@ -25,22 +25,26 @@ export function installCorporateBoard({client,root=document,syncViewport=()=>{},
  async function authAction(task){
   if(authBusy||saving)return;
   authBusy=true;
-  const controls=dialog.querySelectorAll('#board-auth input,#board-auth button,#board-sign-out');
+  const controls=accountDialog.querySelectorAll('#board-auth input,#board-auth button,#board-sign-out');
   for(const c of controls)c.disabled=true;
-  try{await task();}catch(e){tell(e.message||'No se pudo completar el acceso.');}
+  try{await task();}catch(e){tellAccount(e.message||'No se pudo completar el acceso.');}
   finally{authBusy=false;for(const c of controls)c.disabled=false;}
  }
  async function entered(user){
   if(!user?.id)throw Error('No se pudo iniciar sesión.');
-  await onSessionChange(user);identity=user.id;clearSecrets();clear();const loaded=await load();
-  if(loaded&&afterSignIn){const continuation=afterSignIn;afterSignIn=null;await continuation(user);}
+  await onSessionChange(user);identity=user.id;activeUser=user;clearSecrets();clear();
+  const continuation=afterSignIn,showBoard=pendingBoard;afterSignIn=null;pendingBoard=false;
+  if(showBoard){accountDialog.close();if(!dialog.open)dialog.showModal();await load();}
+  else if(continuation){accountDialog.close();await continuation(user);}
+  else tellAccount('Sesión iniciada. Ya puedes usar las herramientas compartidas.');
  }
  function emailValue(){const input=$('board-email');if(!input.reportValidity())return '';return input.value.trim().toLowerCase();}
 
  const text=(tag,value,className='')=>{const e=root.createElement(tag);e.textContent=value;e.className=className;return e;};
  const tell=message=>{feedback.textContent=message;};
+ const tellAccount=message=>{loginFeedback.textContent=message;};
  function clearEditor(){editing=null;dirty=false;form.reset();form.hidden=true;}
- function clear(){epoch++;if(reminderTimer)clearTimeout(reminderTimer);reminderTimer=null;notes=[];list.replaceChildren();canPublish=false;owner=false;clearEditor();$('board-new').hidden=true;$('board-publishers').hidden=true;$('board-publisher-list').replaceChildren();$('board-more').hidden=true;$('board-auth').hidden=Boolean(identity);$('board-sign-out').hidden=!identity;$('board-controls').hidden=!identity;$('board-count').textContent='';for(const id of ['open-board','settings-board']){const entry=$(id);if(entry){entry.dataset.reminders='';entry.setAttribute('aria-label','Mural de asignaciones');}}tell(identity?'':'Inicia sesión para leer el mural de supervisores.');}
+ function clear(){epoch++;if(reminderTimer)clearTimeout(reminderTimer);reminderTimer=null;notes=[];list.replaceChildren();canPublish=false;owner=false;clearEditor();$('board-new').hidden=true;$('board-publishers').hidden=true;$('board-publisher-list').replaceChildren();$('board-more').hidden=true;$('board-auth').hidden=Boolean(identity);$('board-account-connected').hidden=!identity;$('board-account-email').textContent=identity?(activeUser?.email||'Cuenta conectada'):'';$('board-controls').hidden=!identity;$('board-count').textContent='';for(const id of ['open-board','settings-board']){const entry=$(id);if(entry){entry.dataset.reminders='';entry.setAttribute('aria-label','Mural de asignaciones');}}tell('');tellAccount(identity?'':'Inicia sesión con tu correo y contraseña.');}
  function scheduleReminders(){
   if(reminderTimer)clearTimeout(reminderTimer);reminderTimer=null;
   const now=Date.now(),due=notes.filter(n=>!n.archived&&n.status!=='done'&&n.remind_at&&Date.parse(n.remind_at)<=now&&!alerted.has(n.id+':'+n.remind_at));
@@ -94,9 +98,10 @@ export function installCorporateBoard({client,root=document,syncViewport=()=>{},
  async function archive(note){if(!confirmDiscard(note.archived?'¿Restaurar esta asignación?':'¿Archivar esta asignación? Podrás restaurarla después.'))return;await update(note,{archived:!note.archived});}
  async function publishers(){if(!owner)return;const ticket=epoch;try{const rows=await client.publishers();if(ticket!==epoch)return;const host=$('board-publisher-list');host.replaceChildren();for(const row of rows){const item=root.createElement('li');item.append(text('span',row.email),button('Revocar',()=>void grant(row.email,false)));host.append(item);}if(!rows.length)host.append(text('li','Sólo el creador puede gestionar por ahora.'));}catch(e){if(ticket===epoch)tell(e.message);}}
  async function grant(email,allowed){if(!owner||saving)return;const ticket=epoch;saving=true;$('board-grant-submit').disabled=true;let changed=false;try{await client.grant(email,allowed);if(ticket!==epoch)return;$('board-grant-form').reset();tell(allowed?'Supervisor autorizado.':'Permiso revocado.');await publishers();changed=true;}catch(e){if(ticket===epoch)tell(e.message);}finally{saving=false;$('board-grant-submit').disabled=false;}if(changed&&ticket===epoch)await load();}
- async function open({afterSignIn:next=null}={}){afterSignIn=typeof next==='function'?next:null;root.getElementById('cloud-dialog')?.close();root.getElementById('web-settings-dialog')?.close();syncViewport();identity=null;clear();if(!dialog.open)dialog.showModal();const ticket=++epoch;tell('Comprobando tu sesión…');try{const user=await client.identity();if(ticket!==epoch)return;identity=user?.id||null;clear();if(identity){const loaded=await load();if(loaded&&afterSignIn){const continuation=afterSignIn;afterSignIn=null;await continuation(user);}}}catch(e){if(ticket===epoch){identity=null;clear();tell(e.message||'No se pudo comprobar la sesión.');}}}
+ async function open({afterSignIn:next=null,accountOnly=false}={}){afterSignIn=typeof next==='function'?next:null;pendingBoard=!accountOnly&&!afterSignIn;root.getElementById('web-settings-dialog')?.close();syncViewport();identity=null;activeUser=null;clear();if(!accountDialog.open)accountDialog.showModal();const ticket=++epoch;tellAccount('Comprobando tu sesión…');try{const user=await client.identity();if(ticket!==epoch)return;identity=user?.id||null;activeUser=user||null;clear();if(identity){const continuation=afterSignIn,showBoard=pendingBoard;afterSignIn=null;pendingBoard=false;if(showBoard){accountDialog.close();if(!dialog.open)dialog.showModal();await load();}else if(continuation){accountDialog.close();await continuation(user);}}}catch(e){if(ticket===epoch){identity=null;activeUser=null;clear();tellAccount(e.message||'No se pudo comprobar la sesión.');}}}
+ const openAccount=()=>open({accountOnly:true});
  function close(){if(saving||authBusy)return;if(dirty&&!confirmDiscard('¿Cerrar sin guardar este recordatorio?'))return;afterSignIn=null;clearEditor();dialog.close();}
- for(const id of ['open-board','settings-board','account-board'])$(id)?.addEventListener('click',()=>void open());
+ for(const id of ['open-board','settings-board'])$(id)?.addEventListener('click',()=>void open());
  $('board-close').addEventListener('click',close);dialog.addEventListener('cancel',e=>{e.preventDefault();close();});dialog.addEventListener('close',()=>{clearEditor();clearSecrets();});
  $('board-password-login').addEventListener('submit',event=>{
   event.preventDefault();const email=emailValue(),password=$('board-password').value;if(!email||!password)return;
@@ -106,29 +111,29 @@ export function installCorporateBoard({client,root=document,syncViewport=()=>{},
   const email=emailValue();if(!email)return;
   void authAction(async()=>{
    await client.sendPasswordCode(email);resetEmail=email;resetToken='';$('board-reset-form').reset();
-   $('board-reset-form').hidden=false;tell('Si tu cuenta está habilitada, recibirás un código en ese correo.');
+   $('board-reset-form').hidden=false;tellAccount('Si tu cuenta está habilitada, recibirás un código en ese correo.');
   });
  });
  $('board-email').addEventListener('input',()=>{resetEmail='';resetToken='';$('board-reset-form').reset();$('board-reset-form').hidden=true;});
  $('board-reset-form').addEventListener('submit',event=>{
   event.preventDefault();const email=emailValue(),code=$('board-reset-code').value.trim(),password=$('board-new-password').value;
   if(!email||email!==resetEmail||!code)return;
-  if(password!==$('board-confirm-password').value){tell('Las contraseñas deben coincidir.');return;}
+  if(password!==$('board-confirm-password').value){tellAccount('Las contraseñas deben coincidir.');return;}
   void authAction(async()=>{
    if(!resetToken){try{resetToken=await client.passwordToken(email,code);}catch{throw Error('El código no es válido o venció. Puedes solicitar otro.');}}
    await client.setPassword(resetToken,password);clearSecrets();$('board-email').value=email;
-   tell('Tu contraseña quedó guardada. Ya puedes entrar con tu correo y tu contraseña.');
+   tellAccount('Tu contraseña quedó guardada. Ya puedes entrar con tu correo y tu contraseña.');
   });
  });
- $('board-request-code').addEventListener('click',()=>{const email=emailValue();if(email)void authAction(async()=>{await client.requestCode(email);tell('Código solicitado. Revisa tu correo.');});});
+ $('board-request-code').addEventListener('click',()=>{const email=emailValue();if(email)void authAction(async()=>{await client.requestCode(email);tellAccount('Código solicitado. Revisa tu correo.');});});
  $('board-sign-in').addEventListener('click',()=>{const email=emailValue(),code=$('board-code').value.trim();if(email&&code)void authAction(async()=>entered(await client.verifyCode(email,code)));});
  $('board-sign-out').addEventListener('click',()=>{
   if(dirty&&!confirmDiscard('¿Cerrar sesión y descartar la edición sin guardar?'))return;
-  void authAction(async()=>{await client.signOut();identity=null;afterSignIn=null;clearSecrets();clear();await onSessionChange(null);});
+  void authAction(async()=>{await client.signOut();identity=null;activeUser=null;afterSignIn=null;pendingBoard=false;clearSecrets();clear();await onSessionChange(null);});
  });
  $('board-refresh').addEventListener('click',()=>void load());$('board-more').addEventListener('click',()=>void load(true));
  $('board-filter').addEventListener('change',()=>void load());$('board-new').addEventListener('click',()=>edit());$('board-cancel').addEventListener('click',()=>{if(!dirty||confirmDiscard('¿Descartar la edición?'))clearEditor();});
  form.addEventListener('input',()=>{dirty=true;});form.addEventListener('submit',e=>{e.preventDefault();if(editing)void save(editing,{title:$('board-title').value,body:$('board-body').value,priority:$('board-priority').value,status:$('board-state').value,assignee_email:$('board-assignee').value,pinned:$('board-pinned').checked,due_at:$('board-due').value||null,remind_at:$('board-remind').value||null,archived:editing.archived});});
  $('board-publishers').addEventListener('toggle',()=>{if($('board-publishers').open)void publishers();});$('board-grant-form').addEventListener('submit',e=>{e.preventDefault();void grant($('board-publisher-email').value,true);});
- clear();return {open,refresh:load};
+ clear();return {open,openAccount,refresh:load};
 }

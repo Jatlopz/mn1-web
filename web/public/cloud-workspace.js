@@ -49,8 +49,8 @@ export function installCompanyLogo({getServices,client,root=document}){
  const ready=(async()=>{try{const row=JSON.parse(await storage.getText(cacheKey)||'null');if(valid(row)&&row.revision>=revision){revision=row.revision;show(row.logo);}}catch{/* Datos anteriores no válidos: se conserva la vista actual. */}await refresh();})();
  return {ready,refresh};
 }
-export function applyAccountVisibility(access,root=document){
- const admin=access?.admin===true;
+export function applyAccountVisibility(access,root=document,siteAuthorized=false){
+ const admin=access?.admin===true&&siteAuthorized===true;
  for(const id of ['settings-admin','cloud-dashboard-access','cloud-refresh','cloud-teams','cloud-sync-details','creator-photo-change','company-logo-change']){const node=root.getElementById(id);if(node)node.hidden=!admin;}
 }
 export function setAdminScreenVisible(screen,visible,root=document) {
@@ -114,21 +114,23 @@ export function createCloudWorkspace(getServices,{client:providedClient=null}={}
   const definitions = () => getServices().catalog;
   function render() {
     const logged = Boolean(client.session);
-    applyAccountVisibility(access);creatorInfo?.setAdmin(access?.admin===true);
+    applyAccountVisibility(access,document,siteAdminAccess);creatorInfo?.setAdmin(access?.admin===true&&siteAdminAccess);
     $("cloud-login").hidden = logged;
     $("cloud-connected").hidden = false;
     $("cloud-logout").hidden = !logged;
     $("cloud-password-settings").hidden = !logged;
-    $('open-admin-dashboard').hidden=!(access?.admin||siteAdminAccess);
-    $('settings-admin').hidden=false;
+    $('open-admin-dashboard').hidden=!siteAdminAccess;
+    $('settings-admin').hidden=!siteAdminAccess;
     if(!access?.admin){registry?.clear();$('admin-incoming').hidden=true;$('admin-unread').hidden=true;$('admin-ideas-list').replaceChildren();if(adminIsOpen()&&!siteAdminAccess)hideAdmin();}
-    if(access?.admin&&!adminOffered&&!getServices().isEditing?.()){adminOffered=true;queueMicrotask(()=>void openAdmin());}
-    $("cloud-admin").hidden = !access?.admin;
-    $("cloud-ideas-admin").hidden = !access?.admin || !IDEAS_ENABLED;
+    $("cloud-admin").hidden = !(access?.admin&&siteAdminAccess);
+    $("cloud-ideas-admin").hidden = !(access?.admin&&siteAdminAccess) || !IDEAS_ENABLED;
+    $('cloud-dashboard-access').hidden=!(access?.admin&&siteAdminAccess);
+    $('cloud-site-admin-access').textContent=siteAdminAccess?'Abrir Administración':'Validar acceso de administrador';
+    if(!siteAdminAccess&&adminIsOpen())hideAdmin();
     $("cloud-account").textContent = logged
       ? (client.session.user?.email || "Cuenta conectada") +
         (access?.admin ? " · Administrador general" : "")
-      : "No has iniciado sesión.";
+      : "Cuenta de equipos: no conectada.";
     const list = $("cloud-teams");
     list.replaceChildren();
     const ids = new Set([
@@ -390,6 +392,8 @@ export function createCloudWorkspace(getServices,{client:providedClient=null}={}
     $("web-settings-dialog")?.close();
     dialog.showModal();
     render();
+    void corporateBoard?.openAccount();
+    void updateAccountRole();
     void tick();
   };
   $("open-cloud").addEventListener("click", openCloud);
@@ -680,14 +684,24 @@ export function createCloudWorkspace(getServices,{client:providedClient=null}={}
     }catch(e){$('admin-status').textContent=e.message;$('admin-feedback').textContent=e.message;}finally{adminBusy=false;$('admin-refresh').disabled=false;$('admin-filter').disabled=false;$('admin-more').disabled=false;}
   }
   let adminCheckId=0;
+  async function updateAccountRole(){
+    const checkId=++adminCheckId;
+    try{const identity=await siteAdmin.status();if(checkId!==adminCheckId)return;siteAdminAccess=identity.authorized;siteAdminEmail=identity.email;$('site-admin-entry').hidden=Boolean(identity.email)&&!identity.authorized;render();}
+    catch{/* La verificación se repetirá al abrir Administración. */}
+  }
   async function openAdmin(){
-    if(!access?.admin&&!siteAdminAccess){
+    if(!siteAdminAccess){
       showAdminLogin({login:siteLogin,account:dialog,settings:$('web-settings-dialog'),syncViewport:getServices().syncViewport,focus:$('site-admin-email'),status:siteLoginStatus});
       const checkId=++adminCheckId;
       try{const identity=await siteAdmin.status();if(checkId!==adminCheckId)return;siteAdminAccess=identity.authorized;siteAdminEmail=identity.email;}
       catch(e){if(checkId===adminCheckId)siteLoginStatus.textContent=e.message||'No se pudo comprobar la sesión. Puedes iniciar sesión con un código.';return;}
-      if(!access?.admin&&!siteAdminAccess){if(siteLoginStatus.textContent==='Verificando acceso…')siteLoginStatus.textContent='Inicia sesión con tu correo de administrador.';return;}
+      if(!siteAdminAccess){if(siteLoginStatus.textContent==='Verificando acceso…')siteLoginStatus.textContent='Inicia sesión con tu correo de administrador autorizado.';return;}
     }
+    let verified;
+    try{verified=await siteAdmin.status();}
+    catch(e){siteAdminAccess=false;siteAdminEmail=null;render();showAdminLogin({login:siteLogin,account:dialog,settings:$('web-settings-dialog'),syncViewport:getServices().syncViewport,focus:$('site-admin-email'),status:siteLoginStatus});siteLoginStatus.textContent=e.message||'No se pudo verificar tu acceso. Inténtalo de nuevo.';return;}
+    if(!verified.authorized){siteAdminAccess=false;siteAdminEmail=null;render();showAdminLogin({login:siteLogin,account:dialog,settings:$('web-settings-dialog'),syncViewport:getServices().syncViewport,focus:$('site-admin-email'),status:siteLoginStatus});siteLoginStatus.textContent='Tu sesión de administrador venció. Inicia sesión de nuevo.';return;}
+    siteAdminEmail=verified.email;
     if(dialog.open)dialog.close();if(siteLogin.open)siteLogin.close();if(!adminIsOpen())showAdmin();
     if(siteAdminAccess){try{await refreshSiteNotice({force:true});}catch(e){siteResult.textContent='No se pudo actualizar el aviso: '+e.message;}}
     if(access?.admin)await loadAdmin();else $('admin-feedback').textContent='Administración del sitio conectada. El buzón y el catálogo compartido siguen en Supabase; sus datos se conservan.';
@@ -714,7 +728,7 @@ export function createCloudWorkspace(getServices,{client:providedClient=null}={}
     try{const identity=await siteAdmin.status();if(!identity.authorized)throw Error('Vuelve a iniciar sesión como administrador.');await siteAdmin.saveNotice(noticeRevision,siteMessage.value.trim());await refreshSiteNotice({force:true});siteResult.textContent='Aviso publicado. Aparecerá al abrir la app.';}
     catch(e){siteResult.textContent=e.message;}finally{siteSave.disabled=false;}
   });
-  siteSignOut.addEventListener('click',async()=>{try{await siteAdmin.signOut();siteAdminAccess=false;siteAdminEmail=null;siteResult.textContent='Sesión cerrada.';if(!access?.admin)hideAdmin();render();}catch(e){siteResult.textContent=e.message;}});
+  siteSignOut.addEventListener('click',async()=>{try{await siteAdmin.signOut();siteAdminAccess=false;siteAdminEmail=null;$('site-admin-entry').hidden=false;siteResult.textContent='Sesión cerrada.';hideAdmin();render();}catch(e){siteResult.textContent=e.message;}});
   $('cloud-dashboard-access').addEventListener('click',()=>void openAdmin());
   $('cloud-site-admin-access').addEventListener('click',()=>void openAdmin());
   $('settings-admin').addEventListener('click',()=>{ $('web-settings-dialog')?.close();void openAdmin(); });
@@ -736,14 +750,16 @@ export function createCloudWorkspace(getServices,{client:providedClient=null}={}
 
   corporateBoard=installCorporateBoard({client:assignmentBoard,syncViewport:()=>getServices().syncViewport?.(),onSessionChange:async user=>{
     siteAdminAccess=false;siteAdminEmail=null;hideAdmin();
+    $('site-admin-entry').hidden=false;
     if(user&&client.session&&client.session.user?.email?.toLowerCase()!==user.email?.toLowerCase()){
       await client.logout();access=null;rows=[];adminOffered=false;
     }
     render();
+    if(user)void updateAccountRole();
   }});
   async function start() {
     render();
-    if(new URLSearchParams(window.location.search).get('acceso')==='supervisor')void corporateBoard.open();
+    if(new URLSearchParams(window.location.search).get('acceso')==='supervisor')void corporateBoard.openAccount();
     const cloudInit=(async()=>{try {
       const raw = await storage.getText(CLOUD_META_KEY);
       if (raw) {
@@ -782,5 +798,5 @@ export function createCloudWorkspace(getServices,{client:providedClient=null}={}
     }
     return (await personnelCatalog.read(plantId)).workers;
   }
-  return { start, tick, loomSharing, openSupervisorLogin:afterSignIn=>corporateBoard.open({afterSignIn}), openAdmin, readLoomRoster, canConfigureLooms:()=>siteAdminAccess||access?.admin===true, canManageCatalog:()=>access?.admin===true,readRegistry:async plantId=>{if(!access?.admin)throw Error('Inicia sesión como administrador para consultar el catálogo.');return client.registry(plantId);}, requestTool:(toolId,teamId)=>{const team=getServices().catalog.find(t=>t.id===teamId);if(!team||isToolEnabledForTeam(toolId,team)||!TEAM_TOOLS.some(t=>t.id===toolId))return false;return openIdeas({toolId,teamId});} };
+  return { start, tick, loomSharing, openSupervisorLogin:afterSignIn=>corporateBoard.open({afterSignIn}), openAdmin, readLoomRoster, canConfigureLooms:()=>siteAdminAccess, canManageCatalog:()=>siteAdminAccess&&access?.admin===true,readRegistry:async plantId=>{if(!siteAdminAccess||!access?.admin)throw Error('Inicia sesión como administrador para consultar el catálogo.');return client.registry(plantId);}, requestTool:(toolId,teamId)=>{const team=getServices().catalog.find(t=>t.id===teamId);if(!team||isToolEnabledForTeam(toolId,team)||!TEAM_TOOLS.some(t=>t.id===toolId))return false;return openIdeas({toolId,teamId});} };
 }
