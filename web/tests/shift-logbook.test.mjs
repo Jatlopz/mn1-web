@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import {logbookTimingFor,logbookSupervisorName,createLogbookDraft,restoreLogbookDraft,validateLogbookDraft,addLogbookEntry,moveLogbookEntry,removeLogbookEntry} from '../public/shift-logbook-model.js';
+import {logbookTimingFor,logbookSupervisorName,createLogbookDraft,restoreLogbookDraft,validateLogbookDraft,addLogbookEntry,moveLogbookEntry,placeLogbookEntry,removeLogbookEntry} from '../public/shift-logbook-model.js';
 import {createLogbookImages,logbookImageFileName,logbookShareMessage} from '../public/shift-logbook-image.js';
 
 const local=(year,month,day,hour,minute=0)=>new Date(year,month-1,day,hour,minute);
@@ -72,6 +72,17 @@ test('agregar, ordenar y quitar procesos conserva el orden publicado y el borrad
  assert.throws(()=>addLogbookEntry(current.entries,'Télares','custom-00000000-0000-4000-8000-000000000002'),/ya está/);
  assert.throws(()=>removeLogbookEntry([current.entries[0]],'looms'),/al menos un proceso/);
  assert.equal(restoreLogbookDraft(current,{...saved,entries:[...saved.entries,{...saved.entries[0]}]}),null);
+});
+
+test('arrastrar a cualquier posición conserva ese orden en la imagen compartida',()=>{
+ const entries=[{id:'a',name:'Primero',active:true,note:''},{id:'b',name:'Segundo',active:true,note:''},{id:'c',name:'Tercero',active:true,note:''}];
+ const moved=placeLogbookEntry(entries,'c','a');
+ assert.deepEqual(moved.map(row=>row.id),['c','a','b']);
+ assert.deepEqual(placeLogbookEntry(moved,'c','b',true).map(row=>row.id),['a','b','c']);
+ assert.deepEqual(entries.map(row=>row.id),['a','b','c']);
+ const drawn=[];const createCanvas=()=>({getContext:()=>({fillRect(){},fillText(text){drawn.push(String(text));},measureText:text=>({width:String(text).length*14}),beginPath(){},moveTo(){},lineTo(){},stroke(){}}),toDataURL:()=> 'data:image/png;base64,AAAA'});
+ createLogbookImages({report_date:'2026-12-04',shift:'A',supervisor_name:'Persona Ficticia',entries:moved},{createCanvas});
+ assert.ok(drawn.indexOf('Tercero')<drawn.indexOf('Primero'));
 });
 
 test('genera el reporte de bitácora como PNG de alta resolución sin mutar el historial',()=>{

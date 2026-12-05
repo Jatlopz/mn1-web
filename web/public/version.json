@@ -1,6 +1,6 @@
 {
-  "version": "0.5.53",
+  "version": "0.5.54",
   "protocol": 1,
   "updated": "2026-12-04",
-  "notes": "La bitácora permite ordenar, agregar y quitar procesos de cada borrador y conserva la lista al reabrirla."
+  "notes": "La bitácora agrupa la edición de procesos en ajustes, permite arrastrarlos y comparte la imagen en el orden publicado."
 }

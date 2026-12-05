@@ -47,6 +47,16 @@ export function moveLogbookEntry(entries,id,direction){
  const next=[...entries];[next[index],next[nextIndex]]=[next[nextIndex],next[index]];return next;
 }
 
+export function placeLogbookEntry(entries,id,targetId,after=false){
+ const from=entries.findIndex(row=>row.id===id),to=entries.findIndex(row=>row.id===targetId);
+ if(from<0||to<0||from===to)return entries;
+ const next=[...entries], [row]=next.splice(from,1);
+ const target=next.findIndex(item=>item.id===targetId);
+ next.splice(target+(after?1:0),0,row);
+ if(next.every((item,index)=>item===entries[index]))return entries;
+ return next;
+}
+
 export function removeLogbookEntry(entries,id){
  if(entries.length<=1)throw Error('La bitácora debe conservar al menos un proceso.');
  return entries.filter(row=>row.id!==id);
