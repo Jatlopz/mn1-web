@@ -14,7 +14,7 @@ test('version.json es visible, parseable, 0.5.56 y usa el contrato v1', async ()
   assert.equal(version.version, '0.5.56');
   assert.match(version.version, /^\d+\.\d+\.\d+$/);
   assert.equal(version.protocol, 1);
-  assert.equal(version.updated, '2026-12-04');
+  assert.equal(version.updated, '2026-12-05');
 });
 
 test('index.html carga sólo assets locales versionados y declara CSP', async () => {
