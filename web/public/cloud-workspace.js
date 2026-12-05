@@ -386,6 +386,7 @@ export function createCloudWorkspace(getServices,{client:providedClient=null}={}
     return result;
   };
   const openCloud = () => {
+    getServices().syncViewport?.();
     $("web-settings-dialog")?.close();
     dialog.showModal();
     render();
@@ -733,7 +734,7 @@ export function createCloudWorkspace(getServices,{client:providedClient=null}={}
   });
   $('my-ideas-refresh').addEventListener('click',()=>void loadMine());$('my-ideas-more').addEventListener('click',()=>void loadMine(true));
 
-  corporateBoard=installCorporateBoard({client:assignmentBoard,onSessionChange:async user=>{
+  corporateBoard=installCorporateBoard({client:assignmentBoard,syncViewport:()=>getServices().syncViewport?.(),onSessionChange:async user=>{
     siteAdminAccess=false;siteAdminEmail=null;hideAdmin();
     if(user&&client.session&&client.session.user?.email?.toLowerCase()!==user.email?.toLowerCase()){
       await client.logout();access=null;rows=[];adminOffered=false;

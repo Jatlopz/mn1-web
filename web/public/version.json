@@ -1,6 +1,6 @@
 {
-  "version": "0.5.55",
+  "version": "0.5.56",
   "protocol": 1,
-  "updated": "2026-12-04",
-  "notes": "Se corrige el tamaño y la distribución del formulario para agregar procesos a la bitácora en escritorio y móvil."
+  "updated": "2026-12-05",
+  "notes": "Se corrigen las ventanas de cuenta, Info y murales que aparecían en blanco en Android."
 }

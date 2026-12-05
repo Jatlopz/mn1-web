@@ -3792,6 +3792,7 @@ function chooseOverlayColor(dom, app, color) {
 
 function openAboutDialog(dom) {
   if (!dom.aboutDialog) return;
+  syncEditorViewport();
   if (typeof dom.aboutDialog.showModal === 'function') {
     if (!dom.aboutDialog.open) dom.aboutDialog.showModal();
   } else {

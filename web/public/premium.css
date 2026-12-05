@@ -3001,10 +3001,10 @@
 @media(max-width:480px){:root[data-theme] #ideas-dialog .ideas-footer{margin-top:20px;gap:16px}:root[data-theme] #ideas-dialog .ideas-submit-actions{gap:8px}}
 
 /* About: stationary close toolbar; only the inner content scrolls. */
-:root[data-theme] #about-dialog{padding:0;overflow:hidden;max-height:88vh;max-height:88dvh}
+:root[data-theme] #about-dialog{padding:0;overflow:hidden;max-height:calc(var(--mn1-editor-height,100vh) - 24px)}
 :root[data-theme] #about-dialog .about-toolbar{display:flex;justify-content:flex-end;align-items:center;height:52px;padding:8px 12px 0;flex-shrink:0}
 :root[data-theme] #about-dialog .about-toolbar #close-about{position:static;margin:0;width:44px;height:44px;flex:0 0 44px}
-:root[data-theme] #about-dialog .about-content{padding:0 24px 24px;max-height:calc(88vh - 54px);max-height:calc(88dvh - 54px);overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
+:root[data-theme] #about-dialog .about-content{padding:0 24px 24px;max-height:calc(var(--mn1-editor-height,100vh) - 78px);overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
 :root[data-theme] #about-dialog .about-content>.dialog-head{margin:0 0 24px}
 :root[data-theme] #about-dialog [hidden]{display:none!important}
 :root[data-theme] #about-dialog .creator-info-editor{margin:20px 0;padding:16px 0;border-block:1px solid var(--line-soft)}
