@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
   "applicationId": "com.mn1.avisos",
-  "versionCode": 28,
-  "versionName": "0.6.4-bitacora-widget-detail",
-  "apkUrl": "https://jatlopz.github.io/mn1-web/downloads/mn1-28-905bfe3b0c9f618a.apk",
-  "sha256": "905bfe3b0c9f618a0a20036f2cfc82fc04d581d9e3142c89ec599b0cc8b57a57",
-  "sizeBytes": 34163976,
-  "notes": "Widget de bitácoras con tarjetas compactas y detalle desplazable. Las nuevas publicaciones se señalan al actualizar. Abre Ajustes → Actualizaciones; conserva tus datos y no desinstales la app."
+  "versionCode": 29,
+  "versionName": "0.6.5-bitacora-historial",
+  "apkUrl": "https://jatlopz.github.io/mn1-web/downloads/mn1-29-3bb104fe24dc2a18.apk",
+  "sha256": "3bb104fe24dc2a184939914c8d57f9571e300e9b966f30df3691b67a7c806683",
+  "sizeBytes": 20690897,
+  "notes": "El widget muestra todas las bitácoras publicadas en una lista desplazable. Abre Ajustes → Actualizaciones; conserva tus datos y no desinstales la app."
 }
