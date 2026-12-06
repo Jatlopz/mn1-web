@@ -16,6 +16,7 @@ const THEME_TEXTURES = Object.freeze([
   'themes/texture-lime.svg',
   'themes/texture-halloween.svg',
   'themes/texture-winter.svg',
+  'themes/grinch-christmas.svg',
 ]);
 // Entry points todavía referenciados por instalaciones que conservaron el HTML de
 // la publicación anterior. Se publican con su contenido original y hash válido.

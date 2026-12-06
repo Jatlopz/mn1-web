@@ -16,7 +16,7 @@ const MODULE_PATTERN = /^(production-settings|insforge-admin|theme-bootstrap|tea
 test('published bundle contains every module with coherent content hashes', async () => {
   const out = await mkdtemp(path.join(tmpdir(), 'mn1-pages-'));
   const files = await buildSite(publicPath, out);
-  assert.equal(files.length, 214);
+  assert.equal(files.length, 215);
   for (const name of COMPAT_ASSETS) assert.ok(files.includes(name), `Falta compatibilidad para ${name}`);
   assert.deepEqual((await readdir(path.join(out, 'templates'))).sort(), ['indestructibles.c9e3d4ac8d3d6f3f.png', 'super-guerreros.8200d4c6f9ede505.png']);
 
@@ -54,14 +54,15 @@ test('published bundle contains every module with coherent content hashes', asyn
   assert.match(app, /from '\.\/starter-templates\.[a-f0-9]{16}\.js'/);
 
   const version = JSON.parse(await readFile(path.join(out, 'version.json'), 'utf8'));
-  assert.equal(version.version, '0.5.59');
+  assert.equal(version.version, '0.5.60');
   assert.equal(version.protocol, 1);
   assert.ok(files.includes('.nojekyll'));
+  assert.ok(files.includes('themes/grinch-christmas.svg'));
 
   assert.deepEqual(files.filter((file) => /\.png$/i.test(file)).sort(), [...STARTER_PNGS,...TOOL_ART.map(art=>art.path),BRAND_SYMBOL.path,'brand/desktop-clear-192.png','brand/desktop-clear-512.png'].sort());
   for (const file of files) {
     assert.ok(
-      MODULE_PATTERN.test(file) || /^(install\.html|app\.webmanifest|desktop-install\.[a-f0-9]{16}\.css|brand\/desktop-clear-(192|512)\.png)$/.test(file) || file === 'index.html' || /^styles\.[a-f0-9]{16}\.css$/.test(file) || file === 'version.json' || file === '.nojekyll' || STARTER_PNGS.includes(file) || TOOL_ART.some(art=>art.path===file) || THEME_ART.some(art=>art.path===file) || /^themes\/texture-(ice|violet|amber|lime|halloween|winter)\.svg$/.test(file) || file===CREATOR_PHOTO.path || file===BRAND_SYMBOL.path,
+      MODULE_PATTERN.test(file) || /^(install\.html|app\.webmanifest|desktop-install\.[a-f0-9]{16}\.css|brand\/desktop-clear-(192|512)\.png)$/.test(file) || file === 'index.html' || /^styles\.[a-f0-9]{16}\.css$/.test(file) || file === 'version.json' || file === '.nojekyll' || STARTER_PNGS.includes(file) || TOOL_ART.some(art=>art.path===file) || THEME_ART.some(art=>art.path===file) || /^themes\/texture-(ice|violet|amber|lime|halloween|winter)\.svg$/.test(file) || file==='themes/grinch-christmas.svg' || file===CREATOR_PHOTO.path || file===BRAND_SYMBOL.path,
       `Archivo no permitido en el paquete: ${file}`,
     );
   }
