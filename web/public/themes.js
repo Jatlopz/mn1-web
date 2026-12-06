@@ -1,5 +1,6 @@
 export const THEME_KEY = 'mn1.appearance.theme';
 export const NIGHT_MODE_KEY = 'mn1.appearance.night.v1';
+export const LIGHT_MODE_KEY = 'mn1.appearance.light.v1';
 export const APPEARANCE_KEY = 'mn1.appearance.surfaces.v1';
 export const DEFAULT_APPEARANCE = Object.freeze({wallpaper:'original',winterWallpaper:'aurora',cards:18,windows:8});
 export function normalizeAppearance(value) {
@@ -63,6 +64,7 @@ export const THEMES = Object.freeze([
  {id:'lime',name:'Lima clásico',accent:'#c8f751'},
  {id:'halloween',name:'Halloween',accent:'#ffbd80',seasonal:true},
  {id:'winter',name:'Fin de año',accent:'#9ce8dd',seasonal:true},
+ {id:'grinch',name:'Navidad Grinch',accent:'#b7e85d',seasonal:true},
 ]);
 export const normalizeTheme = value => THEMES.some(t=>t.id===value) ? value : DEFAULT_THEME;
 export async function installThemes(storage, root=document, events=window) {
@@ -88,6 +90,11 @@ export async function installThemes(storage, root=document, events=window) {
   catch{applyNight(previous);error.textContent='No se pudo guardar el modo noche. Se restauró el ajuste anterior.';}
   finally{nightSaving=false;}
  });
+ const lightToggle=root.getElementById('light-mode-toggle');
+ let lightMode=false,lightSaving=false;
+ const applyLight=value=>{lightMode=Boolean(value);root.documentElement.dataset.light=lightMode?'on':'off';lightToggle?.setAttribute('aria-checked',String(lightMode));root.querySelector?.('meta[name="color-scheme"]')?.setAttribute('content',lightMode?'light':'dark');root.querySelector?.('meta[name="theme-color"]')?.setAttribute('content',lightMode?'#f4f8ef':'#0a0d10');};
+ try{applyLight((await storage.getText(LIGHT_MODE_KEY))==='true');}catch{applyLight(false);}
+ lightToggle?.addEventListener('click',async()=>{if(lightSaving)return;const previous=lightMode;lightSaving=true;applyLight(!previous);try{await storage.putText(LIGHT_MODE_KEY,String(!previous));}catch{applyLight(previous);error.textContent='No se pudo guardar el modo claro.';}finally{lightSaving=false;}});
  const updateSeasonMark=()=>{
   const now=new Date(),isDecember=now.getMonth()===11&&now.getDate()>=1;
   if(isDecember)root.documentElement.dataset.holiday='christmas';else delete root.documentElement.dataset.holiday;

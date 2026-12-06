@@ -3066,3 +3066,13 @@
 .site-admin-control form{display:grid;gap:.75rem}
 .site-admin-control textarea{width:100%;min-height:5rem;resize:vertical}
 .site-notice-public{max-width:72rem;margin:.5rem auto;padding:.7rem 1rem;border-left:3px solid var(--accent,#9de0ed);background:color-mix(in srgb,var(--surface,#101820) 82%,transparent);color:var(--text,#fff)}
+/* Navidad Grinch: color y ornamentos CSS, sin alterar reportes ni datos. */
+:root[data-theme=grinch]{--page:#09150f;--page-deep:#050d09;--surface:#14251c;--surface-high:#203b27;--surface-highest:#315338;--line:#5c8060;--line-soft:#304c37;--lime:#b7e85d;--accent-text:#b7e85d;--focus:#d5f47e;--accent-glow:#a6dd4540;--panel-glass:#12251cdb;--text:#f5ffed;--text-muted:#c3d6ba;--ui-panel:#14251c;--ui-panel-raised:#203b27;--ui-inset:#0b1b11;--ui-edge:#5c8060;--ui-edge-subtle:#304c37;--glass-edge:#baef9c66;--hero-bg:#12251c;--hero-bg-deep:#09150f;--scene-art:url(./themes/grinch-christmas.svg)}
+:root[data-theme=grinch] body::before{background-image:var(--scene-art);background-size:cover;opacity:1}
+:root[data-theme=grinch] body::after{background:radial-gradient(circle at 90% 5%,#f9df8890 0 2px,transparent 4px),radial-gradient(circle at 8% 16%,#e9f7c2aa 0 2px,transparent 4px),radial-gradient(circle at 30% 70%,#f9df8890 0 2px,transparent 4px);background-size:220px 260px;opacity:.65;pointer-events:none}
+.theme-grinch .grinch-art{display:flex;align-items:center;justify-content:space-evenly;font-size:2.7rem;background:url(./themes/grinch-christmas.svg) center/cover;color:#f7e6ac;text-shadow:0 0 18px #e2fa89}
+:root[data-theme][data-light=on]{color-scheme:light;--page:#f4f8ef;--page-deep:#e8f0e3;--surface:#ffffff;--surface-high:#eaf1e8;--surface-highest:#dce9db;--text:#152a1c;--text-muted:#435b49;--line:#9aafa0;--line-soft:#cad7cc;--hero-bg:#fff;--hero-bg-deep:#eff5ee;--hero-text:#152a1c;--hero-muted:#435b49;--hero-slot:#eaf1e8;--hero-line:#cad7cc;--panel-glass:#fffffff0;--glass-edge:#a7bdac;--glass-sheen:#ffffffa8;--lime-ink:#172715;--shadow:0 24px 80px #1e3b2430;--shadow-soft:0 8px 28px #1e3b241b;--ui-panel:#ffffff;--ui-panel-raised:#edf3ec;--ui-inset:#f4f8f1;--ui-edge:#9aafa0;--ui-edge-subtle:#d2dfd3;--ui-accent-soft:#e6f2d9}
+:root[data-theme][data-light=on] body::before{opacity:.07}
+:root[data-theme][data-light=on] body::after{opacity:.08}
+:root[data-theme][data-light=on] :is(input,select,textarea){color-scheme:light}
+:root[data-theme][data-light=on] :is(.looms-studio,.prod-detail-dialog,.shift-logbook-dialog,.document-checklist-dialog){color:var(--text);background:var(--surface)}
