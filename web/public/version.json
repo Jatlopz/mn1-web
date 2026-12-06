@@ -1,6 +1,6 @@
 {
-  "version": "0.5.57",
+  "version": "0.5.58",
   "protocol": 1,
-  "updated": "2026-12-05",
-  "notes": "El login de supervisores está en Mi cuenta y la administración exige permiso verificado en InsForge."
+  "updated": "2026-12-06",
+  "notes": "Se evita duplicar procesos y capturas al abrir reportes con el catálogo compartido."
 }

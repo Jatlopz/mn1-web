@@ -2,8 +2,18 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {defaultCatalog,normalizeCatalog} from '../public/plant-catalog.js';
 import {createProductionReport,normalizeProductionReport,productionDraftKey} from '../public/production-model.js';
-import {openProductionData,reconcileProductionCatalog,productionPreviewRows,saveProductionDraft,productionOrderedRows,normalizeProductionOrder,productionChartRows,productionOrderKey,productionChartGroups,normalizeProductionDefaults,productionDefaultsFor,applyProductionDefaults,productionDefaultsKey,productionWasteBar} from '../public/production-studio.js';
+import {openProductionData,addMissingSharedProcesses,reconcileProductionCatalog,productionPreviewRows,saveProductionDraft,productionOrderedRows,normalizeProductionOrder,productionChartRows,productionOrderKey,productionChartGroups,normalizeProductionDefaults,productionDefaultsFor,applyProductionDefaults,productionDefaultsKey,productionWasteBar} from '../public/production-studio.js';
 const context={teamId:'champions',teamName:'Equipo de prueba',plantId:'sacos',date:'2026-10-24'};
+
+test('el catálogo compartido no añade otra fila con el mismo proceso ni repite su captura',()=>{
+ const catalog=defaultCatalog(), report=createProductionReport(catalog,context);
+ report.rows.legacy={...report.rows['conversion-2'],name:'Conversión 2',target:'100',actual:'90'};
+ delete report.rows['conversion-2'];
+ report.catalogSnapshot.processes=report.catalogSnapshot.processes.filter(p=>p.id!=='conversion-2');
+ addMissingSharedProcesses(report,catalog,context);
+ assert.equal(Object.values(report.rows).filter(row=>row.name==='Conversión 2').length,1);
+ assert.equal(report.rows.legacy.actual,'90');
+});
 
 test('los valores fijos de desperdicio no sustituyen la meta de producción del turno',()=>{
  const defs=normalizeProductionDefaults({version:1,months:{'2026-10':{extrusion:{target:'900',wasteTarget:'0.75',totalCount:'1',countKind:'machine'}}}});
