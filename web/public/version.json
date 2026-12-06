@@ -1,6 +1,6 @@
 {
-  "version": "0.5.60",
+  "version": "0.5.61",
   "protocol": 1,
   "updated": "2026-12-06",
-  "notes": "El fondo de Navidad Grinch se incluye en la versión publicada."
+  "notes": "El equipo seleccionado se ve completo y más grande en móvil; se quitó el contador inferior."
 }

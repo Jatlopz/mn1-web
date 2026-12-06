@@ -12,7 +12,7 @@ export function createTeamCarousel(track){
  track.before(shell);shell.append(track);track.classList.add('team-carousel-track');track.setAttribute('role','group');track.setAttribute('aria-label','Equipos. Desliza o usa las flechas para cambiar.');
  const controls=root.createElement('div');controls.className='team-carousel-controls';
  function arrow(label,path){const b=root.createElement('button');b.type='button';b.className='team-carousel-arrow';b.setAttribute('aria-label',label);const svg=root.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');const p=root.createElementNS(svg.namespaceURI,'path');p.setAttribute('d',path);svg.append(p);b.append(svg);return b;}
- const prev=arrow('Equipo anterior','m14 5-7 7 7 7'),next=arrow('Equipo siguiente','m10 5 7 7-7 7'),count=root.createElement('span');count.className='team-carousel-count';count.setAttribute('aria-live','polite');count.setAttribute('aria-atomic','true');controls.append(prev,count,next);shell.append(controls);
+ const prev=arrow('Equipo anterior','m14 5-7 7 7 7'),next=arrow('Equipo siguiente','m10 5 7 7-7 7');controls.append(prev,next);shell.append(controls);
  const hint=root.createElement('p');hint.className='team-carousel-hint';hint.textContent='Desliza o mantén el cursor encima para explorar · Toca el centro para entrar';shell.append(hint);
  let items=[],rendered=[],index=0,intentIndex=null,focusedId=null,lastActive=null,lastPlant=null,frame=0,drag=null,suppressUntil=0,disposed=false,accentPending=false,settleTimer=null,wrapTimer=null,pendingWrap=null,accent=null,hoverTimer=0;
  const idAt=i=>items[i]?.querySelector('[data-profile-id]')?.dataset.profileId;
@@ -33,7 +33,7 @@ export function createTeamCarousel(track){
   if(i<0||!rendered[i])return;const logical=logicalAt(rendered[i]);if(logical<0||!items[logical])return;index=logical;focusedId=idAt(logical);
   if(!force&&rendered[i].dataset.carouselPosition==='center')return;
   rendered.forEach((item,n)=>{item.dataset.carouselPosition=n===i?'center':Math.abs(n-i)===1?'near':'far';const b=item.querySelector('[data-profile-id]');if(b){b.tabIndex=item.classList.contains('profile-card-wrap-clone')?-1:(logicalAt(item)===logical?0:-1);b.removeAttribute('role');b.removeAttribute('aria-checked');if(!item.classList.contains('profile-card-wrap-clone')&&logicalAt(item)===logical)b.setAttribute('aria-current','true');else b.removeAttribute('aria-current');}});
-  prev.disabled=false;next.disabled=false;const label=items[logical].querySelector('.profile-name')?.textContent||'Equipo';count.textContent=`${logical+1} / ${items.length}`;count.setAttribute('aria-label',`${label}, equipo ${logical+1} de ${items.length}`);
+  prev.disabled=false;next.disabled=false;
  }
  function go(i,{smooth=false,focus=false}={}){
   if(!items.length||track.clientWidth===0)return;win.clearTimeout(wrapTimer);pendingWrap=null;const target=wrapTeamIndex(i,items.length),wrapped=i<0||i>=items.length,animate=smooth&&!reduce();let visual=target+1;

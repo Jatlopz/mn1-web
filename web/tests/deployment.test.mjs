@@ -16,7 +16,7 @@ const MODULE_PATTERN = /^(production-settings|insforge-admin|theme-bootstrap|tea
 test('published bundle contains every module with coherent content hashes', async () => {
   const out = await mkdtemp(path.join(tmpdir(), 'mn1-pages-'));
   const files = await buildSite(publicPath, out);
-  assert.equal(files.length, 215);
+  assert.equal(files.length, 216);
   for (const name of COMPAT_ASSETS) assert.ok(files.includes(name), `Falta compatibilidad para ${name}`);
   assert.deepEqual((await readdir(path.join(out, 'templates'))).sort(), ['indestructibles.c9e3d4ac8d3d6f3f.png', 'super-guerreros.8200d4c6f9ede505.png']);
 
@@ -36,7 +36,7 @@ test('published bundle contains every module with coherent content hashes', asyn
   for (const name of files.filter((file) => /\.js$/.test(file))) {
     modules.set(name, await readFile(path.join(out, name), 'utf8'));
   }
-  assert.equal(modules.size, 153);
+  assert.equal(modules.size, 154);
   for (const [name, content] of modules) {
     if (COMPAT_ASSETS.includes(name)) continue;
     for (const match of content.matchAll(/from\s+(['"])\.\/([A-Za-z0-9_.-]+\.js)\1/g)) {
@@ -54,7 +54,7 @@ test('published bundle contains every module with coherent content hashes', asyn
   assert.match(app, /from '\.\/starter-templates\.[a-f0-9]{16}\.js'/);
 
   const version = JSON.parse(await readFile(path.join(out, 'version.json'), 'utf8'));
-  assert.equal(version.version, '0.5.60');
+  assert.equal(version.version, '0.5.61');
   assert.equal(version.protocol, 1);
   assert.ok(files.includes('.nojekyll'));
   assert.ok(files.includes('themes/grinch-christmas.svg'));

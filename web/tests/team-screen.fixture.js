@@ -9,6 +9,8 @@ check(document.documentElement.scrollWidth<=w+1,'Sin scroll horizontal de págin
 check(rect(document.getElementById('app-header')).top>=0,'Cabecera completa');
 check(rect(center.querySelector('.profile-meta')).bottom<=h,'Nombre y hora del equipo visibles');
 check(rect(document.querySelector('.team-carousel-controls')).bottom<=h,'Navegación visible');
+check(!document.querySelector('.team-carousel-count'),'Sin contador debajo del equipo');
+const logo=center.querySelector('.profile-card-logo'),stage=document.querySelector('.team-carousel-track');check(rect(logo).top>=rect(stage).top-1&&rect(logo).bottom<=rect(stage).bottom+1,'Logo central completo dentro del carrusel');
 check(rect(document.getElementById('plant-clock')).bottom<=rect(document.querySelector('.team-carousel')).top,'Reloj separado del carrusel');
 const add=rect(document.getElementById('add-team'));check([...document.querySelectorAll('.team-carousel-arrow')].every(e=>{const a=rect(e);return a.right<=add.left||a.left>=add.right||a.bottom<=add.top||a.top>=add.bottom;}),'El botón de agregar no cubre las flechas');
 document.getElementById('team-screen-result').textContent=errors.length?'FAIL: '+errors.join(' · '):'PASS 7/7';document.title=(errors.length?'FAIL: '+errors.join(' · '):'PASS 7/7')+' · Equipos '+w+'×'+h;
