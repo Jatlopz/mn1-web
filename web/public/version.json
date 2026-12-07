@@ -1,6 +1,6 @@
 {
-  "version": "0.5.61",
+  "version": "0.5.62",
   "protocol": 1,
-  "updated": "2026-12-06",
-  "notes": "El equipo seleccionado se ve completo y más grande en móvil; se quitó el contador inferior."
+  "updated": "2026-12-07",
+  "notes": "Administración puede agregar y archivar procesos del catálogo compartido desde cualquier equipo. Los controles de guardado permanecen visibles."
 }

@@ -21,7 +21,7 @@ const field=label=>[...card().querySelectorAll('label')].find(e=>e.querySelector
 const type=(label,value)=>{const e=field(label);e.value=value;e.dispatchEvent(new Event('input',{bubbles:true}));};
 const percentage=()=>card().querySelector('.prod-efficiency-result').textContent;
 const click=async text=>{button(text).click();await wait(()=>root.getAttribute('aria-busy')==='false');};
-async function reset(){failSave=false;if(studio.isOpen())await studio.close();const report=createProductionReport(catalog,context);for(const row of Object.values(report.rows))row.active=false;data.set(productionDraftKey(context.teamId),JSON.stringify(report));lastShared=null;await studio.open(context);button('Eficiencias').click();}
+async function reset(){failSave=false;if(studio.isOpen())await studio.close();data.set(catalogKey('sacos'),JSON.stringify(catalog));const report=createProductionReport(catalog,context);for(const row of Object.values(report.rows))row.active=false;data.set(productionDraftKey(context.teamId),JSON.stringify(report));lastShared=null;await studio.open(context);button('Eficiencias').click();}
 async function check(name,run){await reset();const item=document.createElement('li');try{await run();passed++;item.textContent='PASS: '+name;}catch(error){failed++;item.textContent='FAIL: '+name+' — '+error.message;}results.append(item);}
 try{
  await check('Guardar vacío y escribir 15000/15000 muestra100%',async()=>{await click('Guardar borrador');type('Meta','15000');type('Producción real','15000');assert(/^100\s*%$/.test(percentage()),'Resultado visible: '+percentage());});
@@ -41,7 +41,20 @@ try{
   button('Eficiencias').click();assert(!root.querySelector('#prod-panel-efficiency .prod-totals'),'La barra de totales sigue visible');
  });
  await check('Reactivar eficiencia guardada solicita motivo sin perder meta ni real',async()=>{type('Meta','100');type('Producción real','85');card().querySelector('input[type=checkbox]').click();await click('Guardar borrador');await studio.close();await studio.open(context);button('Eficiencias').click();assert(!card().querySelector('input[type=checkbox]').checked,'No conservó exclusión');card().querySelector('input[type=checkbox]').click();const reason=card().querySelector('textarea');assert(reason.required&&!reason.closest('label').hidden,'Motivo obligatorio oculto');assert(!card().querySelector('.prod-reason-note').hidden,'Aviso oculto');card().querySelector('.prod-efficiency-more').click();assert(reason.closest('dialog').open,'No abre motivo');assert(field('Meta').value==='100'&&field('Producción real').value==='85','Se perdieron valores');reason.value='Parada ficticia';reason.dispatchEvent(new Event('input',{bubbles:true}));reason.closest('dialog').close();await click('Guardar borrador');assert(JSON.parse(data.get(productionDraftKey(context.teamId))).rows['conversion-1'].efficiencyComment==='Parada ficticia','No guarda motivo');});
+ await check('Agregar y quitar un proceso desde el catálogo conserva el historial',async()=>{
+  button('Catálogo').click();const dialog=root.querySelector('dialog[aria-labelledby="prod-catalog-title"]');
+  assert(dialog.open,'No abrió el catálogo');assert(getComputedStyle(dialog.querySelector('.prod-dialog-actions')).position==='sticky','Acciones de guardado ocultas al bajar');
+  [...dialog.querySelectorAll('button')].find(e=>e.textContent==='+ Agregar proceso').click();
+  assert(dialog.querySelector('h2').textContent==='Nuevo proceso','No cambió al formulario nuevo');
+  const fields=[...dialog.querySelectorAll('.prod-field input')];fields[0].value='Proceso ficticio';fields[1].value='kg';
+  [...dialog.querySelectorAll('button')].find(e=>e.textContent==='Agregar proceso').click();await wait(()=>!dialog.open);
+  const saved=JSON.parse(data.get(catalogKey('sacos'))),added=saved.processes.find(p=>p.name==='Proceso ficticio');assert(added?.enabled,'No se guardó el proceso nuevo');
+  button('Catálogo').click();dialog.querySelector('select').value=added.id;dialog.querySelector('select').dispatchEvent(new Event('change'));
+  const confirmOriginal=window.confirm;window.confirm=()=>true;
+  try{[...dialog.querySelectorAll('button')].find(e=>e.textContent==='Quitar proceso').click();await wait(()=>!dialog.open);}finally{window.confirm=confirmOriginal;}
+  assert(JSON.parse(data.get(catalogKey('sacos'))).processes.find(p=>p.id===added.id).enabled===false,'No se archivó el proceso');
+ });
  await reset();await click('Guardar borrador');type('Meta','15000');type('Producción real','15000');
- document.getElementById('test-status').textContent=(failed?'FAIL':'PASS')+' · '+passed+'/8 pruebas DOM aprobadas';document.getElementById('browser-test-report').dataset.result=failed?'fail':'pass';
+ document.getElementById('test-status').textContent=(failed?'FAIL':'PASS')+' · '+passed+'/'+(passed+failed)+' pruebas DOM aprobadas';document.getElementById('browser-test-report').dataset.result=failed?'fail':'pass';
 }catch(error){document.getElementById('test-status').textContent='FAIL: '+error.message;document.getElementById('browser-test-report').dataset.result='fail';}
 </script></html>

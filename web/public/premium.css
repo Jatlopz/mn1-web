@@ -3076,3 +3076,6 @@
 :root[data-theme][data-light=on] body::after{opacity:.08}
 :root[data-theme][data-light=on] :is(input,select,textarea){color-scheme:light}
 :root[data-theme][data-light=on] :is(.looms-studio,.prod-detail-dialog,.shift-logbook-dialog,.document-checklist-dialog){color:var(--text);background:var(--surface)}
+:root[data-theme] .prod-catalog-dialog .prod-dialog-actions{position:sticky;bottom:-24px;z-index:2;align-items:center;background:var(--ui-panel);box-shadow:0 -12px 28px var(--page);padding:16px 0 4px}
+:root[data-theme] .prod-catalog-dialog .prod-dialog-actions .prod-feedback{flex:1 0 100%;margin:0}
+:root[data-theme] .prod-catalog-dialog .prod-dialog-actions .prod-primary{margin-left:auto}

@@ -50,11 +50,12 @@ export function productionSettingsStorage(local,api){
   let queue=Promise.resolve(),offline=false;
   const section=key=>Object.keys(keys).find(part=>keys[part]===key);
   const origin=()=>bound?.team===team&&state?.canPublish&&state.item?.team===team;
-  const message=()=>state?.item?(origin()?'Configuración de planta vinculada a este equipo.':'Configuración de planta compartida por administración.'):offline?'Configuración local. Inicia sesión como supervisor o vuelve a abrir la herramienta con conexión.':'';
+  const canEdit=()=>state?.canPublish===true&&Boolean(state.item);
+  const message=()=>state?.item?(canEdit()?'Configuración de planta compartida. Puedes editarla como administrador.':'Configuración de planta compartida por administración.'):offline?'Configuración local. Inicia sesión como supervisor o vuelve a abrir la herramienta con conexión.':'';
   return {
     get persistent(){return local.persistent;},
     get receivesSettings(){return reader;},
-    get canPublishSettings(){return origin();},
+    get canPublishSettings(){return canEdit();},
     message,
     async prepare(nextPlant,nextTeam){
       await queue;
@@ -85,20 +86,19 @@ export function productionSettingsStorage(local,api){
       if(!part)return local.putText(key,raw);
       const value=parse(raw);
       const setting=part==='looms'?publicLoomConfig(value,plant):part==='lamination'?value.settings:value;
-      if(reader && !same(setting,state.item.settings[part]))throw Error('La configuración compartida se edita desde el equipo de administración.');
-      if(reader && part!=='lamination')return;
-      if(reader && part==='lamination'){
+      if(reader && !canEdit() && !same(setting,state.item.settings[part]))throw Error('La configuración compartida solo puede editarla una cuenta administradora.');
+      if(reader && !canEdit() && part!=='lamination')return;
+      if(reader && !canEdit() && part==='lamination'){
         const original=parse(await local.getText(key));
         return local.putText(key,JSON.stringify({...value,settings:original?.settings||createLaminationDraft().settings}));
       }
-      if(bound?.team!==team)return local.putText(key,raw);
+      if(!state?.item && bound?.team!==team)return local.putText(key,raw);
       const save=async()=>{
         if(!origin()&&part==='lamination'){const saved=parse(await local.getText(key))||createLaminationDraft();if(same(saved.settings,setting))return local.putText(key,raw);}
-        if(!origin())throw Error('Conecta la cuenta administradora para guardar la configuración compartida.');
+        if(!canEdit())throw Error('Conecta la cuenta administradora para guardar la configuración compartida.');
         if(same(setting,state.item.settings[part]))return local.putText(key,raw);
-        if(bound.revision!==state.item.revision)throw Error('La configuración cambió en otro dispositivo. Revisa la versión desde Administración.');
         const settings={...state.item.settings,[part]:setting};
-        const revision=await api.publish(plant,team,bound.revision,settings);
+        const revision=await api.publish(plant,team,state.item.revision,settings);
         await local.putText(key,raw);
         state.item={...state.item,settings,revision};bound={team,revision};
         await local.putText(marker(plant),JSON.stringify(bound));
