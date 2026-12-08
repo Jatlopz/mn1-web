@@ -716,7 +716,7 @@ export function createCloudWorkspace(getServices,{client:providedClient=null}={}
   });
   $('site-admin-code-form').addEventListener('submit',async event=>{
     event.preventDefault();const button=siteLogin.querySelector('button[type="submit"]');button.disabled=true;siteLoginStatus.textContent='Verificando acceso…';
-    try{const identity=await siteAdmin.verifyCode($('site-admin-email').value,$('site-admin-code').value);if(!identity.authorized)throw Error('Esta cuenta no tiene acceso administrativo.');adminCheckId++;siteAdminAccess=true;siteAdminEmail=identity.email;render();await openAdmin();}
+    try{const identity=await siteAdmin.verifyCode($('site-admin-email').value,$('site-admin-code').value);if(!identity.authorized)throw Error('Esta cuenta no tiene acceso administrativo.');await client.restore();await refresh();adminCheckId++;siteAdminAccess=true;siteAdminEmail=identity.email;render();await openAdmin();}
     catch(e){siteLoginStatus.textContent=e.message;}finally{button.disabled=false;}
   });
   $('site-admin-password-form').addEventListener('submit',async event=>{
@@ -724,7 +724,7 @@ export function createCloudWorkspace(getServices,{client:providedClient=null}={}
     const email=$('site-admin-email');if(!email.reportValidity())return;
     const password=$('site-admin-password'),button=event.currentTarget.querySelector('button[type="submit"]');
     button.disabled=true;siteLoginStatus.textContent='Verificando acceso…';
-    try{const account=await siteAdmin.signIn(email.value,password.value);if(!account.authorized)throw Error('Esta cuenta no tiene acceso administrativo.');adminCheckId++;siteAdminAccess=true;siteAdminEmail=account.email;password.value='';render();await openAdmin();}
+    try{const account=await siteAdmin.signIn(email.value,password.value);if(!account.authorized)throw Error('Esta cuenta no tiene acceso administrativo.');await client.restore();await refresh();adminCheckId++;siteAdminAccess=true;siteAdminEmail=account.email;password.value='';render();await openAdmin();}
     catch(e){siteLoginStatus.textContent=e.message;}
     finally{button.disabled=false;password.value='';}
   });
@@ -737,7 +737,7 @@ export function createCloudWorkspace(getServices,{client:providedClient=null}={}
     try{const identity=await siteAdmin.status();if(!identity.authorized)throw Error('Vuelve a iniciar sesión como administrador.');await siteAdmin.saveNotice(noticeRevision,siteMessage.value.trim());await refreshSiteNotice({force:true});siteResult.textContent='Aviso publicado. Aparecerá al abrir la app.';}
     catch(e){siteResult.textContent=e.message;}finally{siteSave.disabled=false;}
   });
-  siteSignOut.addEventListener('click',async()=>{try{await siteAdmin.signOut();siteAdminAccess=false;siteAdminEmail=null;$('site-admin-entry').hidden=false;siteResult.textContent='Sesión cerrada.';hideAdmin();render();}catch(e){siteResult.textContent=e.message;}});
+  siteSignOut.addEventListener('click',async()=>{try{await siteAdmin.signOut();await client.restore();access=null;rows=[];adminOffered=false;siteAdminAccess=false;siteAdminEmail=null;$('site-admin-entry').hidden=false;siteResult.textContent='Sesión cerrada.';hideAdmin();render();}catch(e){siteResult.textContent=e.message;}});
   $('cloud-dashboard-access').addEventListener('click',()=>void openAdmin());
   $('cloud-site-admin-access').addEventListener('click',()=>void openAdmin());
   $('settings-admin').addEventListener('click',()=>{ $('web-settings-dialog')?.close();void openAdmin(); });
@@ -760,10 +760,9 @@ export function createCloudWorkspace(getServices,{client:providedClient=null}={}
   corporateBoard=installCorporateBoard({client:assignmentBoard,syncViewport:()=>getServices().syncViewport?.(),onSessionChange:async user=>{
     siteAdminAccess=false;siteAdminEmail=null;hideAdmin();
     $('site-admin-entry').hidden=false;
-    if(user&&client.session&&client.session.user?.email?.toLowerCase()!==user.email?.toLowerCase()){
-      await client.logout();access=null;rows=[];adminOffered=false;
-    }
+    await client.restore();access=null;rows=[];adminOffered=false;
     render();
+    void refresh().catch(error=>status(error.message,true));
     if(user)void updateAccountRole();
   }});
   async function start() {

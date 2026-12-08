@@ -1,5 +1,5 @@
 {
-  "version": "0.5.64",
+  "version": "0.5.65",
   "protocol": 1,
   "updated": "2026-12-07",
   "notes": "Acceso y datos compartidos de SuperTools recuperados en Supabase. Inicia sesión con tu cuenta autorizada; los supervisores pueden activar su contraseña desde Mi cuenta."

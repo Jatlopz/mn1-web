@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {CloudClient, CLOUD_SESSION_KEY} from '../public/cloud-client.js';
-import {configureInsforgeSessionStorage,siteAdmin,shiftLogbookApi} from '../public/insforge-admin.js';
+import {configureInsforgeSessionStorage,siteAdmin,assignmentBoard,shiftLogbookApi} from '../public/insforge-admin.js';
+import {readFile} from 'node:fs/promises';
 
 const stored = new Map();
 const storage = {
@@ -51,4 +52,41 @@ test('un enlace de correo verifica usuario antes de guardar sesión y elimina to
     assert.equal(JSON.parse(stored.get(CLOUD_SESSION_KEY)).refresh_token,'link-refresh');
     assert.equal(replaced[0][2],'/mn1-web/');
   }finally{globalThis.location=originalLocation;globalThis.history=originalHistory;stored.clear();}
+});
+
+test('cambiar de cuenta conserva la sesión compartida del supervisor', async () => {
+  const workspace=await readFile(new URL('../public/cloud-workspace.js',import.meta.url),'utf8');
+  const callback=workspace.match(/onSessionChange:async user=>\{([\s\S]*?)\}\}\);/);
+  assert(callback,'se registra el cambio de sesión del mural');
+  assert.match(callback[1],/await client\.restore\(\)/);
+  assert.doesNotMatch(callback[1],/client\.logout\(\)/);
+  const stale=new CloudClient(storage,{fetcher:async()=>response({})});
+  const supervisor=new CloudClient(storage,{fetcher:async()=>response({})});
+  await stale.saveSession({access_token:'old',refresh_token:'old-refresh',user:{id:'admin',email:'admin@example.invalid'}});
+  await supervisor.saveSession({access_token:'new',refresh_token:'new-refresh',user:{id:'supervisor',email:'supervisor@example.invalid'}});
+  await stale.restore();
+  assert.equal(stale.session.user.id,'supervisor');
+  assert.equal(JSON.parse(stored.get(CLOUD_SESSION_KEY)).user.id,'supervisor');
+  stored.clear();
+});
+
+test('el login supervisor exige permiso del servidor y el enlace vuelve a Mi cuenta', async () => {
+  const originalFetch=globalThis.fetch;
+  const calls=[];
+  let allowed=false;
+  globalThis.fetch=async(url,options)=>{
+    calls.push({url,options});
+    if(url.includes('/auth/v1/token?grant_type=password'))return response({access_token:'access',refresh_token:'refresh',expires_at:Math.floor(Date.now()/1000)+3600,user:{id:'supervisor',email:'person@example.invalid'}});
+    if(url.endsWith('/rest/v1/rpc/st_board_can_manage'))return response(allowed);
+    if(url.includes('/auth/v1/otp?redirect_to='))return response({});
+    throw Error('Ruta inesperada: '+url);
+  };
+  try{
+    configureInsforgeSessionStorage(storage);
+    await assert.rejects(assignmentBoard.signIn('person@example.invalid','password'),/no tiene acceso de supervisor/);
+    allowed=true;
+    assert.equal((await assignmentBoard.signIn('person@example.invalid','password')).id,'supervisor');
+    await assignmentBoard.requestCode('person@example.invalid');
+    assert.equal(new URL(calls.at(-1).url).searchParams.get('redirect_to'),'https://jatlopz.github.io/mn1-web/?acceso=supervisor');
+  }finally{globalThis.fetch=originalFetch;stored.clear();}
 });

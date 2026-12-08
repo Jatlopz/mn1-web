@@ -1,6 +1,6 @@
 {
   "name": "@mn1/web",
-  "version": "0.5.64",
+  "version": "0.5.65",
   "private": true,
   "type": "module",
   "description": "Frontend web de SuperTools con acceso compartido en Supabase.",

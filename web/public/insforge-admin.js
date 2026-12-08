@@ -13,14 +13,15 @@ const enter=async(path,body)=>{
   await shared().saveSession(value);
   return value.user;
 };
+const supervisorRedirect='https://jatlopz.github.io/mn1-web/?acceso=supervisor';
 const session={identity,signIn:(email,password)=>enter('/auth/v1/token?grant_type=password',{email,password}),
   verifyOtp:(email,otp)=>enter('/auth/v1/verify',{email,token:otp,type:'email'}),
   signOut:()=>shared().logout()};
 const api=()=>({
   database:{rpc:async(name,args={})=>({data:await shared().request('/rest/v1/rpc/'+name,{body:args,auth:name!=='st_site_notice_read'})})},
   auth:{
-    signInWithOtp:async({email})=>({data:await shared().request('/auth/v1/otp?redirect_to='+encodeURIComponent('https://jatlopz.github.io/mn1-web/'),{auth:false,body:{email,create_user:true}})}),
-    sendResetPasswordEmail:async({email})=>({data:await shared().request('/auth/v1/otp?redirect_to='+encodeURIComponent('https://jatlopz.github.io/mn1-web/'),{auth:false,body:{email,create_user:true}})}),
+    signInWithOtp:async({email})=>({data:await shared().request('/auth/v1/otp?redirect_to='+encodeURIComponent(supervisorRedirect),{auth:false,body:{email,create_user:true}})}),
+    sendResetPasswordEmail:async({email})=>({data:await shared().request('/auth/v1/otp?redirect_to='+encodeURIComponent(supervisorRedirect),{auth:false,body:{email,create_user:true}})}),
     exchangeResetPasswordToken:async({email,code})=>({data:{token:(await enter('/auth/v1/verify',{email,token:code,type:'email'}))?.id}}),
     resetPassword:async({newPassword})=>({data:await shared().request('/auth/v1/user',{method:'PUT',body:{password:newPassword}})}),
   },
@@ -28,6 +29,13 @@ const api=()=>({
 export function configureInsforgeSessionStorage(storage){client=new CloudClient(storage);ready=client.restore().then(()=>client.adoptEmailLink());}
 async function authorizedRpc(name,args){if(!await identity())throw Error('Inicia sesión para acceder a SuperTools.');return unwrap(await api().database.rpc(name,args));}
 async function authenticatedRpc(name,args){if(!await identity())throw Error('Inicia sesión para acceder a SuperTools.');return api().database.rpc(name,args);}
+async function supervisorIdentity(){
+  const user=await identity();
+  if(!user)return null;
+  if(await authorizedRpc('st_board_can_manage')!==true)
+    throw Error('Esta cuenta no tiene acceso de supervisor. Pide al administrador que autorice tu correo.');
+  return user;
+}
 const NOTICE_CACHE_KEY = 'supertools.site-notice.v2';
 const NOTICE_CACHE_TTL_MS = 60 * 60 * 1000;
 
@@ -88,11 +96,12 @@ export const siteAdmin = Object.freeze({
 
 // El mural usa la sesión de Supabase y sus permisos se comprueban en RPC.
 export const assignmentBoard = Object.freeze({
-  async identity() {return identity();},
+  async identity() {return supervisorIdentity();},
   async requestCode(email){return siteAdmin.requestCode(email);},
-  async verifyCode(email,otp){return session.verifyOtp(String(email).trim(),String(otp).trim());},
+  async verifyCode(email,otp){await session.verifyOtp(String(email).trim(),String(otp).trim());return supervisorIdentity();},
   async signIn(email,password){
-    return session.signIn(email,password);
+    await session.signIn(email,password);
+    return supervisorIdentity();
   },
   async signOut(){await siteAdmin.signOut();},
   async sendPasswordCode(email){unwrap(await api().auth.sendResetPasswordEmail({email}));},
