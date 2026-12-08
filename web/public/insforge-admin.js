@@ -1,11 +1,31 @@
-import { createClient } from '@insforge/sdk';
-import {createPersistentInsforgeSession} from './insforge-session.js';
+import {CloudClient} from './cloud-client.js';
 
-let client;
-const api = () => client ||= createClient({baseUrl: INSFORGE_BASE_URL, anonKey: INSFORGE_ANON_KEY,isServerMode:true});
-let session;
-export function configureInsforgeSessionStorage(storage){session=createPersistentInsforgeSession(api(),storage);}
-const identity=()=>session?.identity()??Promise.resolve(null);
+let client,ready=Promise.resolve();
+const shared=()=>{if(!client)throw Error('El acceso compartido no está preparado.');return client;};
+const identity=async()=>{
+  await ready;
+  if(!shared().session?.user?.id)return null;
+  await shared().token();
+  return shared().session?.user||null;
+};
+const enter=async(path,body)=>{
+  const value=await shared().request(path,{auth:false,body});
+  await shared().saveSession(value);
+  return value.user;
+};
+const session={identity,signIn:(email,password)=>enter('/auth/v1/token?grant_type=password',{email,password}),
+  verifyOtp:(email,otp)=>enter('/auth/v1/verify',{email,token:otp,type:'email'}),
+  signOut:()=>shared().logout()};
+const api=()=>({
+  database:{rpc:async(name,args={})=>({data:await shared().request('/rest/v1/rpc/'+name,{body:args,auth:name!=='st_site_notice_read'})})},
+  auth:{
+    signInWithOtp:async({email})=>({data:await shared().request('/auth/v1/otp?redirect_to='+encodeURIComponent('https://jatlopz.github.io/mn1-web/'),{auth:false,body:{email,create_user:true}})}),
+    sendResetPasswordEmail:async({email})=>({data:await shared().request('/auth/v1/otp?redirect_to='+encodeURIComponent('https://jatlopz.github.io/mn1-web/'),{auth:false,body:{email,create_user:true}})}),
+    exchangeResetPasswordToken:async({email,code})=>({data:{token:(await enter('/auth/v1/verify',{email,token:code,type:'email'}))?.id}}),
+    resetPassword:async({newPassword})=>({data:await shared().request('/auth/v1/user',{method:'PUT',body:{password:newPassword}})}),
+  },
+});
+export function configureInsforgeSessionStorage(storage){client=new CloudClient(storage);ready=client.restore().then(()=>client.adoptEmailLink());}
 async function authorizedRpc(name,args){if(!await identity())throw Error('Inicia sesión para acceder a SuperTools.');return unwrap(await api().database.rpc(name,args));}
 async function authenticatedRpc(name,args){if(!await identity())throw Error('Inicia sesión para acceder a SuperTools.');return api().database.rpc(name,args);}
 const NOTICE_CACHE_KEY = 'supertools.site-notice.v2';
@@ -30,7 +50,7 @@ function unwrap(result) {
 }
 
 // Esta conexión gestiona el acceso del creador, un aviso de texto y el mural.
-// Perfiles, logos, artes y fotos no se envían a InsForge.
+// Perfiles, logos, artes y fotos no se envían por esta conexión.
 export const siteAdmin = Object.freeze({
   async status() {
     const user=await identity();
@@ -43,6 +63,10 @@ export const siteAdmin = Object.freeze({
   },
   async verifyCode(email, otp) {
     await session.verifyOtp(String(email).trim(),String(otp).trim());
+    return this.status();
+  },
+  async signIn(email,password) {
+    await session.signIn(String(email).trim().toLowerCase(),password);
     return this.status();
   },
   async signOut() { await session.signOut(); },
@@ -62,7 +86,7 @@ export const siteAdmin = Object.freeze({
   },
 });
 
-// El mural usa la misma sesión InsForge, pero sus permisos se comprueban en RPC.
+// El mural usa la sesión de Supabase y sus permisos se comprueban en RPC.
 export const assignmentBoard = Object.freeze({
   async identity() {return identity();},
   async requestCode(email){return siteAdmin.requestCode(email);},
@@ -74,6 +98,7 @@ export const assignmentBoard = Object.freeze({
   async sendPasswordCode(email){unwrap(await api().auth.sendResetPasswordEmail({email}));},
   async passwordToken(email,code){return unwrap(await api().auth.exchangeResetPasswordToken({email,code})).token;},
   async setPassword(token,password){unwrap(await api().auth.resetPassword({otp:token,newPassword:password}));},
+  async changePassword(password){if(!await identity())throw Error('Inicia sesión primero.');unwrap(await api().auth.resetPassword({newPassword:password}));},
   async feed(archived=false,offset=0){return unwrap(await authenticatedRpc('st_board_feed',{p_archived:archived,p_offset:offset}));},
   async save(id,revision,draft){return unwrap(await authenticatedRpc('st_board_save',{p_id:id,p_expected:revision,p_draft:draft}));},
   async publishers(){return unwrap(await authenticatedRpc('st_board_publishers'));},

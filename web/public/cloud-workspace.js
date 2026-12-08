@@ -711,13 +711,22 @@ export function createCloudWorkspace(getServices,{client:providedClient=null}={}
   $('site-admin-send-code').addEventListener('click',async()=>{
     const email=$('site-admin-email');if(!email.reportValidity())return;
     const button=$('site-admin-send-code');button.disabled=true;siteLoginStatus.textContent='Enviando código…';
-    try{await siteAdmin.requestCode(email.value);siteLoginStatus.textContent='Código enviado. Revisa tu correo e introdúcelo aquí.';}
+    try{await siteAdmin.requestCode(email.value);siteLoginStatus.textContent='Enlace enviado. Ábrelo en este equipo; si recibiste un código, introdúcelo aquí.';}
     catch(e){siteLoginStatus.textContent=e.message;}finally{button.disabled=false;}
   });
   $('site-admin-code-form').addEventListener('submit',async event=>{
     event.preventDefault();const button=siteLogin.querySelector('button[type="submit"]');button.disabled=true;siteLoginStatus.textContent='Verificando acceso…';
     try{const identity=await siteAdmin.verifyCode($('site-admin-email').value,$('site-admin-code').value);if(!identity.authorized)throw Error('Esta cuenta no tiene acceso administrativo.');adminCheckId++;siteAdminAccess=true;siteAdminEmail=identity.email;render();await openAdmin();}
     catch(e){siteLoginStatus.textContent=e.message;}finally{button.disabled=false;}
+  });
+  $('site-admin-password-form').addEventListener('submit',async event=>{
+    event.preventDefault();
+    const email=$('site-admin-email');if(!email.reportValidity())return;
+    const password=$('site-admin-password'),button=event.currentTarget.querySelector('button[type="submit"]');
+    button.disabled=true;siteLoginStatus.textContent='Verificando acceso…';
+    try{const account=await siteAdmin.signIn(email.value,password.value);if(!account.authorized)throw Error('Esta cuenta no tiene acceso administrativo.');adminCheckId++;siteAdminAccess=true;siteAdminEmail=account.email;password.value='';render();await openAdmin();}
+    catch(e){siteLoginStatus.textContent=e.message;}
+    finally{button.disabled=false;password.value='';}
   });
   async function refreshSiteNotice({force=false}={}){
     const notice=await siteAdmin.notice({force});noticeRevision=notice.revision;siteMessage.value=notice.message;

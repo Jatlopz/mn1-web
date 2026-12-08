@@ -1,6 +1,6 @@
 {
-  "version": "0.5.62",
+  "version": "0.5.63",
   "protocol": 1,
   "updated": "2026-12-07",
-  "notes": "Administración puede agregar y archivar procesos del catálogo compartido desde cualquier equipo. Los controles de guardado permanecen visibles."
+  "notes": "Acceso y datos compartidos de SuperTools recuperados en Supabase. Inicia sesión con tu cuenta autorizada; los supervisores pueden activar su contraseña desde Mi cuenta."
 }

@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
   "applicationId": "com.mn1.avisos",
-  "versionCode": 29,
-  "versionName": "0.6.5-bitacora-historial",
-  "apkUrl": "https://jatlopz.github.io/mn1-web/downloads/mn1-29-3bb104fe24dc2a18.apk",
-  "sha256": "3bb104fe24dc2a184939914c8d57f9571e300e9b966f30df3691b67a7c806683",
-  "sizeBytes": 20690897,
-  "notes": "El widget muestra todas las bitácoras publicadas en una lista desplazable. Abre Ajustes → Actualizaciones; conserva tus datos y no desinstales la app."
+  "versionCode": 30,
+  "versionName": "0.6.6-supabase",
+  "apkUrl": "https://jatlopz.github.io/mn1-web/downloads/mn1-30-1bfd361b6b1d53e7.apk",
+  "sha256": "1bfd361b6b1d53e7bc8828cf271515da2c90b8c3bd6a90764fb2ed469c167743",
+  "sizeBytes": 20690889,
+  "notes": "SuperTools comparte el historial de bitácoras y el widget mediante Supabase. Abre Ajustes → Actualizaciones para recibir esta versión; conserva tus datos."
 }

@@ -111,7 +111,7 @@ export function installCorporateBoard({client,root=document,syncViewport=()=>{},
   const email=emailValue();if(!email)return;
   void authAction(async()=>{
    await client.sendPasswordCode(email);resetEmail=email;resetToken='';$('board-reset-form').reset();
-   $('board-reset-form').hidden=false;tellAccount('Si tu cuenta está habilitada, recibirás un código en ese correo.');
+   $('board-reset-form').hidden=false;tellAccount('Si tu cuenta está habilitada, recibirás un enlace. Ábrelo en este equipo y luego elige tu contraseña en Mi cuenta.');
   });
  });
  $('board-email').addEventListener('input',()=>{resetEmail='';resetToken='';$('board-reset-form').reset();$('board-reset-form').hidden=true;});
@@ -125,7 +125,13 @@ export function installCorporateBoard({client,root=document,syncViewport=()=>{},
    tellAccount('Tu contraseña quedó guardada. Ya puedes entrar con tu correo y tu contraseña.');
   });
  });
- $('board-request-code').addEventListener('click',()=>{const email=emailValue();if(email)void authAction(async()=>{await client.requestCode(email);tellAccount('Código solicitado. Revisa tu correo.');});});
+ $('board-request-code').addEventListener('click',()=>{const email=emailValue();if(email)void authAction(async()=>{await client.requestCode(email);tellAccount('Enlace solicitado. Revisa tu correo y ábrelo en este equipo.');});});
+ $('board-connected-password-form').addEventListener('submit',event=>{
+  event.preventDefault();
+  const password=$('board-connected-password').value;
+  if(password!==$('board-connected-confirm').value){tellAccount('Las contraseñas deben coincidir.');return;}
+  void authAction(async()=>{await client.changePassword(password);$('board-connected-password-form').reset();tellAccount('Contraseña guardada. Tu sesión sigue abierta.');});
+ });
  $('board-sign-in').addEventListener('click',()=>{const email=emailValue(),code=$('board-code').value.trim();if(email&&code)void authAction(async()=>entered(await client.verifyCode(email,code)));});
  $('board-sign-out').addEventListener('click',()=>{
   if(dirty&&!confirmDiscard('¿Cerrar sesión y descartar la edición sin guardar?'))return;

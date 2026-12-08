@@ -37,6 +37,35 @@ export class CloudClient {
     await this.storage.putText(CLOUD_SESSION_KEY, JSON.stringify(value));
     this.session = value;
   }
+  async adoptEmailLink() {
+    const hash = globalThis.location?.hash || "";
+    if (!hash.startsWith("#access_token=")) return false;
+    const params = new URLSearchParams(hash.slice(1));
+    const access = params.get("access_token");
+    const refresh = params.get("refresh_token");
+    if (!access || !refresh) return false;
+    try {
+      const response = await this.fetcher(this.config.url + "/auth/v1/user", {
+        method: "GET",
+        headers: { apikey: this.config.key, Authorization: "Bearer " + access },
+        redirect: "error",
+        cache: "no-store",
+      });
+      if (!response.ok) throw new CloudError("El enlace de acceso venció. Solicita uno nuevo.");
+      const user = await response.json();
+      await this.saveSession({
+        access_token: access,
+        refresh_token: refresh,
+        expires_at: Math.floor(Date.now() / 1000) + Number(params.get("expires_in") || 3600),
+        user,
+      });
+      globalThis.history?.replaceState?.(null, "", globalThis.location.pathname + globalThis.location.search);
+      return true;
+    } catch (error) {
+      globalThis.history?.replaceState?.(null, "", globalThis.location.pathname + globalThis.location.search);
+      throw error;
+    }
+  }
   async token() {
     if (!this.session)
       throw new CloudError("Inicia sesión para sincronizar.", "login");
@@ -56,6 +85,14 @@ export class CloudClient {
           return value.access_token;
         } catch (e) {
           if (e.code === "401" || e.code === "400") {
+            try {
+              const stored = await this.storage.getText(CLOUD_SESSION_KEY);
+              const latest = stored ? JSON.parse(stored) : null;
+              if (latest?.refresh_token && latest.refresh_token !== this.session?.refresh_token) {
+                this.session = latest;
+                return latest.access_token;
+              }
+            } catch { /* La sesión local se vuelve a validar al entrar. */ }
             this.session = null;
             await this.storage.removeText(CLOUD_SESSION_KEY);
           }
