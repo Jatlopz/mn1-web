@@ -418,7 +418,7 @@
       </div>
       <div id="board-account-connected" hidden><p id="board-account-email"></p><details><summary>Elegir o cambiar mi contraseña</summary><form id="board-connected-password-form"><label>Nueva contraseña<input id="board-connected-password" class="input" type="password" autocomplete="new-password" minlength="12" maxlength="128" required></label><label>Confirmar contraseña<input id="board-connected-confirm" class="input" type="password" autocomplete="new-password" minlength="12" maxlength="128" required></label><button class="button button-primary" type="submit">Guardar contraseña</button></form></details><button id="board-sign-out" class="button button-secondary" type="button">Cerrar sesión</button></div>
     </section>
-    <div class="cloud-site-admin-entry" id="site-admin-entry"><strong>Administración</strong><p class="hint">Acceso exclusivo de cuentas administradoras autorizadas. Se verifica en el servidor con un código enviado a tu correo.</p><button class="button button-secondary" id="cloud-site-admin-access" type="button">Validar acceso de administrador</button></div>
+    <div class="cloud-site-admin-entry" id="site-admin-entry"><strong>Administración</strong><p class="hint">Acceso exclusivo de cuentas administradoras autorizadas. Se verifica en el servidor con tu contraseña o un enlace enviado a tu correo.</p><button class="button button-secondary" id="cloud-site-admin-access" type="button">Validar acceso de administrador</button></div>
     <p id="cloud-status" role="status" aria-live="polite"></p>
     <details id="cloud-login"><summary>Cuenta de equipos</summary><form id="cloud-login-form"><label class="field">Correo<input class="input" id="cloud-email" type="email" autocomplete="username" maxlength="254" required></label><label class="field">Contraseña<input class="input" id="cloud-password" type="password" autocomplete="current-password" maxlength="128" required></label><button class="button button-primary" type="submit">Entrar</button></form></details>
     <section id="cloud-connected" hidden><p id="cloud-account"></p><div class="cloud-actions"><button class="button button-secondary" id="cloud-refresh" type="button" hidden>Buscar cambios</button><button class="button button-secondary" id="cloud-logout" type="button">Cerrar sesión</button></div><p class="hint" id="cloud-sync-details" hidden>Recibes los equipos publicados al abrir la app y mientras está activa con internet. Tus originales se respaldan; los cambios locales pendientes se conservan para revisar. Sólo las cuentas autorizadas publican cambios.</p><div id="cloud-teams" hidden></div>
@@ -431,8 +431,8 @@
     <p class="hint">Ingresa con tu cuenta autorizada. La contraseña de tu Cuenta de equipos también sirve aquí.</p>
     <form id="site-admin-code-form">
       <label class="field">Correo<input class="input" id="site-admin-email" type="email" autocomplete="email" maxlength="254" required></label>
-      <button class="button button-secondary" id="site-admin-send-code" type="button">Enviar código</button>
-      <label class="field">Código temporal<input class="input" id="site-admin-code" inputmode="numeric" autocomplete="one-time-code" maxlength="12" required></label>
+      <button class="button button-secondary" id="site-admin-send-code" type="button">Enviar enlace</button>
+      <label class="field">Si recibiste un código<input class="input" id="site-admin-code" inputmode="numeric" autocomplete="one-time-code" maxlength="12" required></label>
       <button class="button button-primary" type="submit">Entrar</button>
     </form>
     <form id="site-admin-password-form"><label class="field">Contraseña<input class="input" id="site-admin-password" type="password" autocomplete="current-password" required></label><button class="button button-secondary" type="submit">Entrar con contraseña</button></form>
