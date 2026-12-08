@@ -767,7 +767,7 @@ export function createCloudWorkspace(getServices,{client:providedClient=null}={}
   }});
   async function start() {
     render();
-    if(new URLSearchParams(window.location.search).get('acceso')==='supervisor')void corporateBoard.openAccount();
+    if(new URLSearchParams(window.location.search).get('acceso')==='supervisor'||window.location.hash.startsWith('#access_token='))void corporateBoard.openAccount();
     const cloudInit=(async()=>{try {
       const raw = await storage.getText(CLOUD_META_KEY);
       if (raw) {

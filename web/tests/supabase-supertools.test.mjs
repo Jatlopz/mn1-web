@@ -87,6 +87,8 @@ test('el login supervisor exige permiso del servidor y el enlace vuelve a Mi cue
     allowed=true;
     assert.equal((await assignmentBoard.signIn('person@example.invalid','password')).id,'supervisor');
     await assignmentBoard.requestCode('person@example.invalid');
-    assert.equal(new URL(calls.at(-1).url).searchParams.get('redirect_to'),'https://jatlopz.github.io/mn1-web/?acceso=supervisor');
+  assert.equal(new URL(calls.at(-1).url).searchParams.get('redirect_to'),'https://jatlopz.github.io/mn1-web/');
+  const workspace=await readFile(new URL('../public/cloud-workspace.js',import.meta.url),'utf8');
+  assert.match(workspace,/window\.location\.hash\.startsWith\('#access_token='\)/);
   }finally{globalThis.fetch=originalFetch;stored.clear();}
 });

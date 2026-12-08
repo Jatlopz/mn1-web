@@ -13,7 +13,7 @@ const enter=async(path,body)=>{
   await shared().saveSession(value);
   return value.user;
 };
-const supervisorRedirect='https://jatlopz.github.io/mn1-web/?acceso=supervisor';
+const supervisorRedirect='https://jatlopz.github.io/mn1-web/';
 const session={identity,signIn:(email,password)=>enter('/auth/v1/token?grant_type=password',{email,password}),
   verifyOtp:(email,otp)=>enter('/auth/v1/verify',{email,token:otp,type:'email'}),
   signOut:()=>shared().logout()};
