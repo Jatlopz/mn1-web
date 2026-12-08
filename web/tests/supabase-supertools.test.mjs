@@ -92,3 +92,18 @@ test('el login supervisor exige permiso del servidor y el enlace vuelve a Mi cue
   assert.match(workspace,/window\.location\.hash\.startsWith\('#access_token='\)/);
   }finally{globalThis.fetch=originalFetch;stored.clear();}
 });
+
+test('el formulario de supervisor reconoce una sesión iniciada en otra pantalla', async () => {
+  const originalFetch=globalThis.fetch;
+  globalThis.fetch=async(url)=>{
+    assert(url.endsWith('/rest/v1/rpc/st_board_can_manage'));
+    return response(true);
+  };
+  try{
+    stored.clear();
+    configureInsforgeSessionStorage(storage);
+    const otherScreen=new CloudClient(storage,{fetcher:globalThis.fetch});
+    await otherScreen.saveSession({access_token:'screen-access',refresh_token:'screen-refresh',expires_at:Math.floor(Date.now()/1000)+3600,user:{id:'same-user',email:'person@example.invalid'}});
+    assert.equal((await assignmentBoard.identity()).id,'same-user');
+  }finally{globalThis.fetch=originalFetch;stored.clear();}
+});

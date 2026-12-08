@@ -4,6 +4,8 @@ let client,ready=Promise.resolve();
 const shared=()=>{if(!client)throw Error('El acceso compartido no está preparado.');return client;};
 const identity=async()=>{
   await ready;
+  if(shared().refreshing)await shared().refreshing;
+  await shared().restore();
   if(!shared().session?.user?.id)return null;
   await shared().token();
   return shared().session?.user||null;
