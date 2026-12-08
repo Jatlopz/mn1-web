@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
   "applicationId": "com.mn1.avisos",
-  "versionCode": 30,
-  "versionName": "0.6.6-supabase",
-  "apkUrl": "https://jatlopz.github.io/mn1-web/downloads/mn1-30-1bfd361b6b1d53e7.apk",
-  "sha256": "1bfd361b6b1d53e7bc8828cf271515da2c90b8c3bd6a90764fb2ed469c167743",
-  "sizeBytes": 20690889,
-  "notes": "SuperTools comparte el historial de bitácoras y el widget mediante Supabase. Abre Ajustes → Actualizaciones para recibir esta versión; conserva tus datos."
+  "versionCode": 31,
+  "versionName": "0.6.7-storage",
+  "apkUrl": "https://jatlopz.github.io/mn1-web/downloads/mn1-31-fe52e9c72951daf5.apk",
+  "sha256": "fe52e9c72951daf595923ba7e6316f9fbff87638203e18725cd5ab1a2e1d823d",
+  "sizeBytes": 20690905,
+  "notes": "SuperTools simplifica el ingreso y amplía el almacén privado a 256 MiB. Actualiza desde Ajustes → Actualizaciones; tus datos se conservan."
 }

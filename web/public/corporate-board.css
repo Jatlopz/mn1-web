@@ -31,3 +31,12 @@
 .board-auth form,.board-auth details[open]{display:grid;gap:12px}.board-auth [hidden]{display:none}.board-auth summary{cursor:pointer;color:var(--accent);font-weight:700}
 #cloud-dialog #supervisor-access{width:100%;min-width:0;justify-items:stretch}
 #cloud-dialog .board-auth{display:grid;gap:14px;margin-top:14px;width:100%}#cloud-dialog .board-auth form,#cloud-dialog .board-auth details{width:100%}#cloud-dialog .board-auth label{display:grid;gap:7px;width:100%;color:var(--text-muted);font-size:14px}#cloud-dialog .board-auth input{width:100%;min-height:48px;font-size:16px}#cloud-dialog .board-auth button{max-width:100%}#cloud-dialog #board-login-status{min-height:1.4em;margin:12px 0 0;color:var(--text-muted)}#cloud-dialog #board-account-connected{display:grid;justify-items:start;gap:12px;margin-top:12px}#cloud-dialog #board-account-connected[hidden]{display:none}#cloud-dialog #board-account-email{margin:0;overflow-wrap:anywhere;font-weight:700}#cloud-dialog .board-auth details{border-top:1px solid var(--line);padding-top:12px}#cloud-dialog .board-auth details[open]{gap:12px}
+#cloud-dialog{width:min(480px,calc(100% - 24px));max-height:min(720px,calc(var(--mn1-editor-height,100vh) - 24px));padding:24px;box-sizing:border-box}
+#cloud-dialog #supervisor-access{border-bottom:0;padding-bottom:8px}
+#cloud-dialog #board-account-role{display:inline-flex;align-items:center;min-height:30px;padding:3px 12px;border:1px solid var(--line);border-radius:999px;background:var(--surface-high);color:var(--accent-text);font-size:13px}
+#cloud-dialog #board-password-login{margin-top:0}
+#cloud-dialog #board-password-login .button-primary{width:100%}
+#cloud-dialog #board-setup{margin-top:8px}
+#cloud-dialog #cloud-admin-tools{margin-top:14px;border-top:1px solid var(--line);padding-top:8px}
+#cloud-dialog #cloud-admin-tools>summary{font-weight:700;color:var(--accent-text)}
+@media(max-width:520px){#cloud-dialog{padding:20px;width:calc(100% - 20px);max-height:calc(var(--mn1-editor-height,100vh) - 20px)}}

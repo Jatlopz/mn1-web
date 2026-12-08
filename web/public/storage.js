@@ -115,7 +115,7 @@ export function validateVaultWrite(key, value, options = {}) {
     return {
       ok: false,
       bytes,
-      error: new VaultError('vault_full', 'El almacén alcanzó el límite de 64 MiB.'),
+      error: new VaultError('vault_full', `El almacén alcanzó el límite de ${VAULT_LIMITS.TOTAL_MAX_BYTES / (1024 * 1024)} MiB.`),
     };
   }
   return { ok: true, bytes };

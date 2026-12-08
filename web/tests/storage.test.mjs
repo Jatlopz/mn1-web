@@ -69,6 +69,8 @@ test('las claves de un UUID personalizado conservan el UUID completo y caben en 
 });
 
 test('valida clave, texto, tamaño por valor, cuotas y reemplazo', () => {
+  assert.equal(MN1_LIMITS.VAULT_TOTAL_MAX_BYTES, 256 * 1024 * 1024);
+  assert.equal(validateVaultWrite('clave-1', 'x', { totalBytes: 64 * 1024 * 1024 }).ok, true);
   assert.equal(validateVaultWrite('clave-1', 'texto').ok, true);
   assert.equal(validateVaultWrite('ruta/no', 'texto').error.code, 'invalid_key');
   assert.equal(validateVaultWrite('clave-1', 1).error.code, 'invalid_value');
