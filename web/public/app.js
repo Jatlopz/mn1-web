@@ -1,6 +1,7 @@
 import {createTeamCarousel,teamInitials} from './team-carousel.js';
 import {productionSettingsStorage} from './production-settings.js';
-import {productionSettingsApi,loomPhotos,shiftLogbookApi,documentChecklistApi,configureInsforgeSessionStorage} from './insforge-admin.js';
+import {productionSettingsApi,loomPhotos,shiftLogbookApi,documentChecklistApi,assignmentBoard,configureInsforgeSessionStorage} from './insforge-admin.js';
+import {logbookSupervisorName} from './shift-logbook-model.js';
 import {createLoomStudio} from './looms-studio.js';
 import {createShiftLogbook} from './shift-logbook.js';
 import {createDocumentChecklist} from './document-checklist.js';
@@ -4748,7 +4749,13 @@ async function boot() {
   installCoffeeLink({native:app.mode==='native',canOpenExternal:app.capabilitySet.has('paypal-external-v1')});
   installContactCopy();
   app.reportStudio=createMeetingReport(() => ({activeProfileId:app.workspace?.activeProfileId,onClose:()=>{app.teamToolsOpen=true;if(!app.selectedPlantId)app.selectedPlantId=plantForTeam(getProfileDefinition(app.workspace?.activeProfileId,{catalog:app.catalog}));app.workspaceView=WORKSPACE_VIEW_TEAMS;app.editorTool=null;renderAll(dom,app,{syncFields:true});},mode:app.mode,bridge:app.bridge,capabilities:app.capabilitySet||new Set(),storage:app.storage,catalog:app.catalog,plantId:app.selectedPlantId || plantForTeam(getProfileDefinition(app.workspace?.activeProfileId,{catalog:app.catalog})),blocked:app.busy||app.switching}));
+  const reportWithSupervisor=async report=>{
+    const user=await assignmentBoard.identity();
+    if(!user)throw Error('Inicia sesión como supervisor para generar el reporte con tu nombre.');
+    return {...report,supervisorName:logbookSupervisorName(user)};
+  };
   const exportProduction = async (report, catalog, downloadOnly = false) => {
+    report=await reportWithSupervisor(report);
     const native = app.mode === 'native';
     if(native && !app.capabilitySet.has(CAPABILITIES.SHARE_PDF)) throw Error('Para compartir PDF, abre Settings → Actualizaciones y actualiza desde la app. El borrador queda guardado.');
     const bytes = createProductionPdf(report,catalog);
@@ -4794,7 +4801,7 @@ async function boot() {
   const productionStorage=productionSettingsStorage(app.storage,productionSettingsApi);
   const loomStorage=productionSettingsStorage(app.storage,productionSettingsApi);
   const laminationStorage=productionSettingsStorage(app.storage,productionSettingsApi);
-  app.productionStudio=createProductionStudio(()=>({storage:productionStorage,onClose:()=>{app.teamToolsOpen=true;renderAll(dom,app,{syncFields:false});dom.teamToolsHome?.focus();},onShare:(report,catalog)=>exportProduction(report,catalog),onDownload:app.mode==='native'?null:(report,catalog)=>exportProduction(report,catalog,true),onPrepareImages:(report,catalog)=>createProductionImages(report,catalog),messageForReport:productionShareMessage,onShareImages:shareProductionImages,onDownloadImages:downloadProductionImages}));
+  app.productionStudio=createProductionStudio(()=>({storage:productionStorage,onClose:()=>{app.teamToolsOpen=true;renderAll(dom,app,{syncFields:false});dom.teamToolsHome?.focus();},onShare:(report,catalog)=>exportProduction(report,catalog),onDownload:app.mode==='native'?null:(report,catalog)=>exportProduction(report,catalog,true),onPrepareImages:async(report,catalog)=>createProductionImages(await reportWithSupervisor(report),catalog),messageForReport:productionShareMessage,onShareImages:shareProductionImages,onDownloadImages:downloadProductionImages}));
   document.getElementById('open-production').addEventListener('click',()=>launchTeamTool(dom,app,'production'));
   app.shiftLogbook=createShiftLogbook(()=>({storage:productionStorage,api:shiftLogbookApi,shareImages:shareLogbookImages,downloadImages:downloadLogbookImages,openSupervisorLogin:continuation=>app.cloud?.openSupervisorLogin(continuation)}));
   document.getElementById('open-logbook').addEventListener('click',()=>launchTeamTool(dom,app,'logbook'));

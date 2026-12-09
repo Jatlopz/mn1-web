@@ -36,14 +36,15 @@ export function createProductionPdf(report,catalog,{createCanvas=()=>document.cr
  const pct=value=>value===null?'Sin dato':fmt(value)+' %';
  const text=(value,x,top,size=10,color='#183142',weight=400)=>{ctx.font=weight+' '+size+'px Arial, sans-serif';ctx.fillStyle=color;ctx.textBaseline='top';ctx.fillText(String(value),x,top);};
  const rect=(x,top,width,height,color)=>{ctx.fillStyle=color;ctx.fillRect(x,top,width,height);};
- const finish=()=>{if(!canvas)return;if(onPage)onPage(canvas,Math.min(H-42,Math.max(1,y+12))*scale,section,pageCount);if(!imagesOnly){text('SuperTools · '+report.teamName,M,H-32,8,'#687b87');text('Página '+(pageCount+1),W-85,H-32,8,'#687b87');const raw=atob(canvas.toDataURL('image/jpeg',.93).split(',')[1]);pages.push({width:canvas.width,height:canvas.height,bytes:Uint8Array.from(raw,c=>c.charCodeAt(0))});}pageCount++;};
+ const supervisorName=String(report.supervisorName??'').trim()||'Supervisor no identificado';
+ const finish=()=>{if(!canvas)return;if(onPage)onPage(canvas,Math.min(H-42,Math.max(1,y+12))*scale,section,pageCount);if(!imagesOnly){text('SuperTools · Supervisor: '+supervisorName,M,H-32,8,'#687b87');text('Página '+(pageCount+1),W-85,H-32,8,'#687b87');const raw=atob(canvas.toDataURL('image/jpeg',.93).split(',')[1]);pages.push({width:canvas.width,height:canvas.height,bytes:Uint8Array.from(raw,c=>c.charCodeAt(0))});}pageCount++;};
  const page=title=>{
   finish();section=title.replace(/(?: \(continuación\))+$/,'');canvas=createCanvas();canvas.width=Math.round(W*scale);canvas.height=Math.round(H*scale);ctx=canvas.getContext('2d');if(!ctx)throw Error('No se pudo dibujar el PDF.');
   ctx.scale(scale,scale);rect(0,0,W,H,'#ffffff');rect(0,0,W,8,'#176a69');text('SUPERTOOLS',M,24,9,'#176a69',700);
   ctx.font='700 18px Arial';const titleLines=wrapReportText(ctx,PRODUCTION_REPORT_TITLE,W-2*M);titleLines.forEach((line,i)=>text(line,M,44+i*22,18,'#102e3f',700));y=44+titleLines.length*22+8;
   text(title,M,y,14,'#102e3f',700);y+=24;
   const plant=report.plantId==='sacos'?'Sacos':report.plantId==='polietileno'?'Polietileno':report.plantId;
-  ctx.font='400 10px Arial';const contextLines=wrapReportText(ctx,'Planta '+plant+' · '+report.teamName,W-2*M);contextLines.forEach((line,i)=>text(line,M,y+i*13,10));y+=contextLines.length*13+4;
+  ctx.font='400 10px Arial';const contextLines=wrapReportText(ctx,'Planta '+plant+' · Supervisor: '+supervisorName,W-2*M);contextLines.forEach((line,i)=>text(line,M,y+i*13,10));y+=contextLines.length*13+4;
   ctx.font='400 10px Arial';const dateLines=wrapReportText(ctx,'Eficiencias '+report.efficiencyShift+' · '+(report.efficiencyDate??report.date).split('-').reverse().join('/')+' | Estatus '+report.statusShift+' · '+report.date.split('-').reverse().join('/'),W-2*M);dateLines.forEach((line,i)=>text(line,M,y+i*13,10,'#536b79'));y+=dateLines.length*13+20;
  };
  const room=height=>{if(y+height>H-50)page(section+' (continuación)');};

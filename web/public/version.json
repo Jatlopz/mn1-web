@@ -1,6 +1,6 @@
 {
-  "version": "0.5.68",
+  "version": "0.5.69",
   "protocol": 1,
   "updated": "2026-12-08",
-  "notes": "Mi cuenta tiene un solo acceso con correo y contraseña, activación inicial y rol automático. El almacén local de Android admite hasta 256 MiB sin borrar datos."
+  "notes": "Los reportes de eficiencias muestran el nombre del supervisor que los genera en lugar del equipo."
 }
