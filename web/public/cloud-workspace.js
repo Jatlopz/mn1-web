@@ -769,8 +769,11 @@ export function createCloudWorkspace(getServices,{client:providedClient=null}={}
   }});
   async function start() {
     render();
+    const callbackError=new URLSearchParams(window.location.search).get('error_code');
     if(window.location.hash.startsWith('#access_token='))$('board-connected-password-setup').open=true;
-    if(new URLSearchParams(window.location.search).get('acceso')==='supervisor'||window.location.hash.startsWith('#access_token='))void corporateBoard.openAccount();
+    if(callbackError){
+      void corporateBoard.openAccount().then(()=>{$('board-login-status').textContent=callbackError==='otp_expired'?'El enlace venció o ya se utilizó. Solicita uno nuevo en Primera vez u olvidé mi contraseña.':'No se pudo usar el enlace. Solicita uno nuevo en Mi cuenta.';});
+    }else if(new URLSearchParams(window.location.search).get('acceso')==='supervisor'||window.location.hash.startsWith('#access_token='))void corporateBoard.openAccount();
     const cloudInit=(async()=>{try {
       const raw = await storage.getText(CLOUD_META_KEY);
       if (raw) {

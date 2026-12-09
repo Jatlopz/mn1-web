@@ -15,12 +15,11 @@ export function installCorporateBoard({client,root=document,syncViewport=()=>{},
  const dialog=root.getElementById('board-dialog'),accountDialog=root.getElementById('cloud-dialog');if(!dialog||!accountDialog)return {open(){},openAccount(){}};
  const $=id=>root.getElementById(id),list=$('board-notes'),form=$('board-editor'),feedback=$('board-status'),loginFeedback=$('board-login-status');
  let identity=null,activeUser=null,epoch=0,loading=false,canPublish=false,owner=false,notes=[],offset=0,editing=null,dirty=false,saving=false,supervisors=[],reminderTimer=null;
- let authBusy=false,resetEmail='',resetToken='',afterSignIn=null,pendingBoard=false;
+ let authBusy=false,afterSignIn=null,pendingBoard=false;
  const alerted=new Set();
  function clearSecrets(){
-  resetEmail='';resetToken='';
-  $('board-password-login').reset();$('board-reset-form').reset();
-  $('board-code').value='';$('board-setup').open=false;$('board-reset-form').hidden=true;
+  $('board-password-login').reset();
+  $('board-code').value='';$('board-setup').open=false;
  }
  async function authAction(task){
   if(authBusy||saving)return;
@@ -110,19 +109,8 @@ export function installCorporateBoard({client,root=document,syncViewport=()=>{},
  $('board-reset-send').addEventListener('click',()=>{
   const email=emailValue();if(!email)return;
   void authAction(async()=>{
-   await client.sendPasswordCode(email);resetEmail=email;resetToken='';$('board-reset-form').reset();
-   $('board-reset-form').hidden=false;tellAccount('Si tu cuenta está habilitada, recibirás un enlace. Ábrelo en este equipo y luego elige tu contraseña en Mi cuenta.');
-  });
- });
- $('board-email').addEventListener('input',()=>{resetEmail='';resetToken='';$('board-reset-form').reset();$('board-reset-form').hidden=true;});
- $('board-reset-form').addEventListener('submit',event=>{
-  event.preventDefault();const email=emailValue(),code=$('board-reset-code').value.trim(),password=$('board-new-password').value;
-  if(!email||email!==resetEmail||!code)return;
-  if(password!==$('board-confirm-password').value){tellAccount('Las contraseñas deben coincidir.');return;}
-  void authAction(async()=>{
-   if(!resetToken){try{resetToken=await client.passwordToken(email,code);}catch{throw Error('El código no es válido o venció. Puedes solicitar otro.');}}
-   await client.setPassword(resetToken,password);clearSecrets();$('board-email').value=email;
-   tellAccount('Tu contraseña quedó guardada. Ya puedes entrar con tu correo y tu contraseña.');
+   await client.sendPasswordLink(email);
+   tellAccount('Si tu cuenta está habilitada, recibirás un enlace para restablecer la contraseña. Ábrelo en este navegador y elige tu nueva contraseña en Mi cuenta. Usa el enlace más reciente.');
   });
  });
  $('board-request-code').addEventListener('click',()=>{const email=emailValue();if(email)void authAction(async()=>{await client.requestCode(email);tellAccount('Enlace solicitado. Revisa tu correo y ábrelo en este equipo.');});});

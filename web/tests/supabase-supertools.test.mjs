@@ -79,6 +79,7 @@ test('el login supervisor exige permiso del servidor y el enlace vuelve a Mi cue
     if(url.includes('/auth/v1/token?grant_type=password'))return response({access_token:'access',refresh_token:'refresh',expires_at:Math.floor(Date.now()/1000)+3600,user:{id:'supervisor',email:'person@example.invalid'}});
     if(url.endsWith('/rest/v1/rpc/st_board_can_manage'))return response(allowed);
     if(url.includes('/auth/v1/otp?redirect_to='))return response({});
+    if(url.includes('/auth/v1/recover?redirect_to='))return response({});
     throw Error('Ruta inesperada: '+url);
   };
   try{
@@ -87,7 +88,11 @@ test('el login supervisor exige permiso del servidor y el enlace vuelve a Mi cue
     allowed=true;
     assert.equal((await assignmentBoard.signIn('person@example.invalid','password')).id,'supervisor');
     await assignmentBoard.requestCode('person@example.invalid');
-  assert.equal(new URL(calls.at(-1).url).searchParams.get('redirect_to'),'https://jatlopz.github.io/mn1-web/');
+    assert.equal(new URL(calls.at(-1).url).searchParams.get('redirect_to'),'https://jatlopz.github.io/mn1-web/');
+    await assignmentBoard.sendPasswordLink('person@example.invalid');
+    assert.equal(new URL(calls.at(-1).url).pathname,'/auth/v1/recover');
+    assert.equal(new URL(calls.at(-1).url).searchParams.get('redirect_to'),'https://jatlopz.github.io/mn1-web/');
+    assert.deepEqual(JSON.parse(calls.at(-1).options.body),{email:'person@example.invalid'});
   const workspace=await readFile(new URL('../public/cloud-workspace.js',import.meta.url),'utf8');
   assert.match(workspace,/window\.location\.hash\.startsWith\('#access_token='\)/);
   }finally{globalThis.fetch=originalFetch;stored.clear();}

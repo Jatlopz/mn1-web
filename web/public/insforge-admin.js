@@ -23,8 +23,7 @@ const api=()=>({
   database:{rpc:async(name,args={})=>({data:await shared().request('/rest/v1/rpc/'+name,{body:args,auth:name!=='st_site_notice_read'})})},
   auth:{
     signInWithOtp:async({email})=>({data:await shared().request('/auth/v1/otp?redirect_to='+encodeURIComponent(supervisorRedirect),{auth:false,body:{email,create_user:true}})}),
-    sendResetPasswordEmail:async({email})=>({data:await shared().request('/auth/v1/otp?redirect_to='+encodeURIComponent(supervisorRedirect),{auth:false,body:{email,create_user:true}})}),
-    exchangeResetPasswordToken:async({email,code})=>({data:{token:(await enter('/auth/v1/verify',{email,token:code,type:'email'}))?.id}}),
+    sendResetPasswordEmail:async({email})=>({data:await shared().request('/auth/v1/recover?redirect_to='+encodeURIComponent(supervisorRedirect),{auth:false,body:{email}})}),
     resetPassword:async({newPassword})=>({data:await shared().request('/auth/v1/user',{method:'PUT',body:{password:newPassword}})}),
   },
 });
@@ -106,9 +105,7 @@ export const assignmentBoard = Object.freeze({
     return supervisorIdentity();
   },
   async signOut(){await siteAdmin.signOut();},
-  async sendPasswordCode(email){unwrap(await api().auth.sendResetPasswordEmail({email}));},
-  async passwordToken(email,code){return unwrap(await api().auth.exchangeResetPasswordToken({email,code})).token;},
-  async setPassword(token,password){unwrap(await api().auth.resetPassword({otp:token,newPassword:password}));},
+  async sendPasswordLink(email){unwrap(await api().auth.sendResetPasswordEmail({email}));},
   async changePassword(password){if(!await identity())throw Error('Inicia sesión primero.');unwrap(await api().auth.resetPassword({newPassword:password}));},
   async feed(archived=false,offset=0){return unwrap(await authenticatedRpc('st_board_feed',{p_archived:archived,p_offset:offset}));},
   async save(id,revision,draft){return unwrap(await authenticatedRpc('st_board_save',{p_id:id,p_expected:revision,p_draft:draft}));},

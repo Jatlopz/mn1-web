@@ -6,14 +6,8 @@
           <button class="button button-primary" type="submit">Entrar como supervisor</button>
         </form>
         <details id="board-setup"><summary>Crear o recuperar mi contraseña</summary>
-          <p>Escribe arriba tu correo autorizado y solicita un código.</p>
-          <button id="board-reset-send" class="button button-secondary" type="button">Enviar código a mi correo</button>
-          <form id="board-reset-form" hidden>
-            <label>Código del correo<input id="board-reset-code" type="text" inputmode="numeric" autocomplete="one-time-code" required maxlength="12"></label>
-            <label>Mi nueva contraseña<input id="board-new-password" type="password" autocomplete="new-password" minlength="6" required></label>
-            <label>Confirmar contraseña<input id="board-confirm-password" type="password" autocomplete="new-password" required></label>
-            <button class="button button-primary" type="submit">Guardar mi contraseña</button>
-          </form>
+          <p>Escribe arriba tu correo autorizado y solicita el enlace.</p>
+          <button id="board-reset-send" class="button button-secondary" type="button">Enviar enlace</button>
         </details>
         <details><summary>Entrar con un código</summary><button id="board-request-code" class="button button-secondary" type="button">Solicitar código de ingreso</button><label>Código de ingreso<input id="board-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="12"></label><button id="board-sign-in" class="button button-secondary" type="button">Entrar con código</button></details>
       </div>

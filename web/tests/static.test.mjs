@@ -9,9 +9,9 @@ async function readPublic(name) {
   return readFile(new URL(name, publicUrl), 'utf8');
 }
 
-test('version.json es visible, parseable, 0.5.69 y usa el contrato v1', async () => {
+test('version.json es visible, parseable, 0.5.70 y usa el contrato v1', async () => {
   const version = JSON.parse(await readPublic('version.json'));
-  assert.equal(version.version, '0.5.69');
+  assert.equal(version.version, '0.5.70');
   assert.match(version.version, /^\d+\.\d+\.\d+$/);
   assert.equal(version.protocol, 1);
   assert.equal(version.updated, '2026-12-08');
@@ -145,7 +145,7 @@ test('no se referencia file:// y sólo se empaquetan dependencias justificadas',
   ]);
   assert.doesNotMatch(`${html}\n${app}\n${bridge}\n${storage}`, /file:\/\//);
   const packageJson = JSON.parse(pkg);
-  assert.equal(packageJson.version, '0.5.69');
+  assert.equal(packageJson.version, '0.5.70');
   assert.equal(packageJson.type, 'module');
   assert.deepEqual(packageJson.dependencies, {'@insforge/sdk':'1.5.2',xlsx:'https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz'});
   assert.deepEqual(packageJson.devDependencies, {esbuild:'0.28.2'});

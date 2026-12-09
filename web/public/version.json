@@ -1,6 +1,6 @@
 {
-  "version": "0.5.69",
+  "version": "0.5.70",
   "protocol": 1,
   "updated": "2026-12-08",
-  "notes": "Los reportes de eficiencias muestran el nombre del supervisor que los genera en lugar del equipo."
+  "notes": "La recuperación de contraseña abre SuperTools desde el enlace de Supabase y permite elegir una nueva contraseña sin pedir un código inexistente."
 }
