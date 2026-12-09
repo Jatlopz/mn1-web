@@ -8,7 +8,7 @@ import {createStaffAdmin} from './staff-admin.js';
 import {loadImageElement,prepareImageFile} from './renderer.js';
 import { TEAM_TOOLS,toolsForTeam,toolRequestNote,mergeToolRequestDraft,isToolEnabledForTeam } from './profiles.js';
 import { CloudClient } from "./cloud-client.js";
-import { siteAdmin, assignmentBoard, personnelCatalog, loomSharing, productionSettingsApi } from './insforge-admin.js';
+import { siteAdmin, assignmentBoard, personnelCatalog, loomSharing, productionSettingsApi, emailLinkResult } from './insforge-admin.js';
 import {
   CLOUD_META_KEY,
   localTeamPacket,
@@ -769,11 +769,12 @@ export function createCloudWorkspace(getServices,{client:providedClient=null}={}
   }});
   async function start() {
     render();
+    const link=await emailLinkResult();
     const callbackError=new URLSearchParams(window.location.search).get('error_code');
-    if(window.location.hash.startsWith('#access_token='))$('board-connected-password-setup').open=true;
-    if(callbackError){
-      void corporateBoard.openAccount().then(()=>{$('board-login-status').textContent=callbackError==='otp_expired'?'El enlace venció o ya se utilizó. Solicita uno nuevo en Primera vez u olvidé mi contraseña.':'No se pudo usar el enlace. Solicita uno nuevo en Mi cuenta.';});
-    }else if(new URLSearchParams(window.location.search).get('acceso')==='supervisor'||window.location.hash.startsWith('#access_token='))void corporateBoard.openAccount();
+    if(link.accepted)$('board-connected-password-setup').open=true;
+    if(callbackError||link.error){
+      void corporateBoard.openAccount().then(()=>{$('board-login-status').textContent=callbackError==='otp_expired'?'El enlace venció o ya se utilizó. Solicita uno nuevo en Primera vez u olvidé mi contraseña.':link.error||'No se pudo usar el enlace. Solicita uno nuevo en Mi cuenta.';});
+    }else if(new URLSearchParams(window.location.search).get('acceso')==='supervisor'||link.accepted)void corporateBoard.openAccount();
     const cloudInit=(async()=>{try {
       const raw = await storage.getText(CLOUD_META_KEY);
       if (raw) {

@@ -5,6 +5,11 @@ export const CLOUD_CONFIG = Object.freeze({
   key: "sb_publishable_R3Ct93XQ0mOPeH1ZeVxxnA_LB9MiwCk",
 });
 export const CLOUD_SESSION_KEY = "mn1.cloud.session";
+export function isSupabaseAuthCallbackHash(hash) {
+  if (!hash?.startsWith('#')) return false;
+  const params = new URLSearchParams(hash.slice(1));
+  return Boolean(params.get('access_token') && params.get('refresh_token'));
+}
 export class CloudError extends Error {
   constructor(message, code = "cloud_error") {
     super(message);
@@ -39,7 +44,7 @@ export class CloudClient {
   }
   async adoptEmailLink() {
     const hash = globalThis.location?.hash || "";
-    if (!hash.startsWith("#access_token=")) return false;
+    if (!isSupabaseAuthCallbackHash(hash)) return false;
     const params = new URLSearchParams(hash.slice(1));
     const access = params.get("access_token");
     const refresh = params.get("refresh_token");

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {CloudClient, CLOUD_SESSION_KEY} from '../public/cloud-client.js';
-import {configureInsforgeSessionStorage,siteAdmin,assignmentBoard,shiftLogbookApi} from '../public/insforge-admin.js';
+import {CloudClient, CLOUD_SESSION_KEY, isSupabaseAuthCallbackHash} from '../public/cloud-client.js';
+import {configureInsforgeSessionStorage,emailLinkResult,siteAdmin,assignmentBoard,shiftLogbookApi} from '../public/insforge-admin.js';
 import {readFile} from 'node:fs/promises';
 
 const stored = new Map();
@@ -11,6 +11,14 @@ const storage = {
   removeText: async key => { stored.delete(key); },
 };
 const response = value => new Response(JSON.stringify(value), {status:200,headers:{'Content-Type':'application/json'}});
+
+test('el arranque conserva el enlace de recuperación antes de leerlo', async () => {
+  assert.equal(isSupabaseAuthCallbackHash('#access_token=access&refresh_token=refresh&type=recovery'),true);
+  assert.equal(isSupabaseAuthCallbackHash('#type=recovery&refresh_token=refresh&access_token=access'),true);
+  assert.equal(isSupabaseAuthCallbackHash('#herramientas/super-guerreros'),false);
+  const app=await readFile(new URL('../public/app.js',import.meta.url),'utf8');
+  assert.match(app,/syncWorkspaceRoute[\s\S]*?!isSupabaseAuthCallbackHash\(window\.location\.hash\)[\s\S]*?replaceState\(null, '', hash\)/);
+});
 
 test('el acceso compartido usa Supabase y aplica el token sólo a RPC privadas', async () => {
   const originalFetch = globalThis.fetch;
@@ -54,6 +62,23 @@ test('un enlace de correo verifica usuario antes de guardar sesión y elimina to
   }finally{globalThis.location=originalLocation;globalThis.history=originalHistory;stored.clear();}
 });
 
+test('la recuperación recuerda el enlace aceptado después de limpiar la URL', async () => {
+  const originalLocation=globalThis.location,originalHistory=globalThis.history,originalFetch=globalThis.fetch;
+  const replaced=[];
+  globalThis.location={hash:'#access_token=recovery-access&refresh_token=recovery-refresh&type=recovery',pathname:'/mn1-web/',search:''};
+  globalThis.history={replaceState:(...args)=>{replaced.push(args);globalThis.location.hash='';}};
+  globalThis.fetch=async url=>{assert.match(url,/\/auth\/v1\/user$/);return response({id:'recovery-user',email:'supervisor@example.invalid'});};
+  try{
+    configureInsforgeSessionStorage(storage);
+    assert.deepEqual(await emailLinkResult(),{accepted:true,error:null});
+    assert.equal(globalThis.location.hash,'');
+    assert.equal(replaced[0][2],'/mn1-web/');
+    const workspace=await readFile(new URL('../public/cloud-workspace.js',import.meta.url),'utf8');
+    assert.match(workspace,/if\(link\.accepted\)\$\('board-connected-password-setup'\)\.open=true/);
+    assert.match(workspace,/\|\|link\.accepted\)void corporateBoard\.openAccount\(\)/);
+  }finally{globalThis.location=originalLocation;globalThis.history=originalHistory;globalThis.fetch=originalFetch;stored.clear();}
+});
+
 test('cambiar de cuenta conserva la sesión compartida del supervisor', async () => {
   const workspace=await readFile(new URL('../public/cloud-workspace.js',import.meta.url),'utf8');
   const callback=workspace.match(/onSessionChange:async user=>\{([\s\S]*?)\}\}\);/);
@@ -94,7 +119,7 @@ test('el login supervisor exige permiso del servidor y el enlace vuelve a Mi cue
     assert.equal(new URL(calls.at(-1).url).searchParams.get('redirect_to'),'https://jatlopz.github.io/mn1-web/');
     assert.deepEqual(JSON.parse(calls.at(-1).options.body),{email:'person@example.invalid'});
   const workspace=await readFile(new URL('../public/cloud-workspace.js',import.meta.url),'utf8');
-  assert.match(workspace,/window\.location\.hash\.startsWith\('#access_token='\)/);
+  assert.match(workspace,/link\.accepted/);
   }finally{globalThis.fetch=originalFetch;stored.clear();}
 });
 

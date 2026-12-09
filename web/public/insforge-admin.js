@@ -28,6 +28,10 @@ const api=()=>({
   },
 });
 export function configureInsforgeSessionStorage(storage){client=new CloudClient(storage);ready=client.restore().then(()=>client.adoptEmailLink());}
+export async function emailLinkResult(){
+  try{return {accepted:await ready,error:null};}
+  catch(error){return {accepted:false,error:error?.message||'No se pudo validar el enlace. Solicita uno nuevo.'};}
+}
 async function authorizedRpc(name,args){if(!await identity())throw Error('Inicia sesión para acceder a SuperTools.');return unwrap(await api().database.rpc(name,args));}
 async function authenticatedRpc(name,args){if(!await identity())throw Error('Inicia sesión para acceder a SuperTools.');return api().database.rpc(name,args);}
 async function supervisorIdentity(){

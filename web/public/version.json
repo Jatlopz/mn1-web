@@ -1,5 +1,5 @@
 {
-  "version": "0.5.70",
+  "version": "0.5.71",
   "protocol": 1,
   "updated": "2026-12-08",
   "notes": "La recuperación de contraseña abre SuperTools desde el enlace de Supabase y permite elegir una nueva contraseña sin pedir un código inexistente."

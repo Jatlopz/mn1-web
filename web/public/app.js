@@ -1,4 +1,5 @@
 import {createTeamCarousel,teamInitials} from './team-carousel.js';
+import {isSupabaseAuthCallbackHash} from './cloud-client.js';
 import {productionSettingsStorage} from './production-settings.js';
 import {productionSettingsApi,loomPhotos,shiftLogbookApi,documentChecklistApi,assignmentBoard,configureInsforgeSessionStorage} from './insforge-admin.js';
 import {logbookSupervisorName} from './shift-logbook-model.js';
@@ -664,6 +665,7 @@ function syncWorkspaceRoute(app, open, profileId, legacy) {
   try {
     if (typeof window.history?.replaceState === 'function'
         && window.location
+        && !isSupabaseAuthCallbackHash(window.location.hash)
         && window.location.hash !== hash) {
       window.history.replaceState(null, '', hash);
     }
