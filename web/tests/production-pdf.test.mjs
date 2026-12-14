@@ -32,7 +32,7 @@ test('genera una imagen recortada por página y conserva los valores del reporte
  const {defaultCatalog}=await import('../public/plant-catalog.js');const {createProductionReport}=await import('../public/production-model.js');
  const catalog=defaultCatalog('sacos'),report=createProductionReport(catalog,{teamId:'fixture',teamName:'Equipo ficticio',date:'2026-11-09'});report.supervisorName='Ana Supervisora';for(const row of Object.values(report.rows)){row.active=false;row.includeEfficiency=false;}Object.assign(report.rows.extrusion,{target:'10,000',actual:'10,504.4',includeEfficiency:true});const before=JSON.stringify(report),captures=[],canvases=[];
  const createCanvas=()=>{const canvas={width:0,height:0,getContext:()=>({scale(){},fillRect(){},fillText(t){captures.push(String(t));},measureText:t=>({width:String(t).length*4}),drawImage(){}}),toDataURL:type=>type==='image/png'?'data:image/png;base64,AAAA':'data:image/jpeg;base64,'+Buffer.from(jpeg).toString('base64')};canvases.push(canvas);return canvas;};
- const images=createProductionImages(report,catalog,{createCanvas});assert.deepEqual(images.map(i=>i.section),['Eficiencia y desperdicio','Estatus de planta']);assert.ok(images.every(i=>i.dataUrl.startsWith('data:image/png;base64,')));assert.ok(canvases.every(canvas=>canvas.width===2856&&canvas.height<=4096));assert.ok(captures.some(t=>t.includes('10,504.4')));assert.ok(captures.filter(t=>t.includes('Supervisor: Ana Supervisora')).length===images.length);assert.ok(!captures.some(t=>t.includes('Equipo ficticio')));assert.equal(JSON.stringify(report),before);
+ const images=createProductionImages(report,catalog,{createCanvas});assert.deepEqual(images.map(i=>i.section),['Eficiencias','Estatus']);assert.ok(images.every(i=>i.dataUrl.startsWith('data:image/png;base64,')));assert.ok(canvases.every(canvas=>canvas.width===2856&&canvas.height<=8192));assert.ok(captures.some(t=>t.includes('10,504.4')));assert.ok(captures.filter(t=>t.includes('Supervisor: Ana Supervisora')).length===images.length);assert.ok(!captures.some(t=>t.includes('Equipo ficticio')));assert.ok(!captures.some(t=>t.includes('Datos capturados manualmente')));assert.equal(JSON.stringify(report),before);
 });
 
 test('PDF y mensaje conservan las fechas separadas y exportan sólo las eficiencias capturadas',async()=>{
@@ -48,7 +48,7 @@ test('PDF y mensaje conservan las fechas separadas y exportan sólo las eficienc
  assert.match(new TextDecoder().decode(pdf),/\/Count 2/);
  assert.ok(drawn[0].includes('Extrusión (kg)'));assert.ok(drawn[0].includes('Paro de prueba'));
  assert.ok(!drawn[0].includes('Imprenta (m)'));assert.ok(!drawn[0].includes('Conversión 1 (sacos)'));
- assert.ok(!drawn[0].includes('Totales por unidad'));assert.ok(!drawn[0].includes('Meta total'));assert.ok(!drawn[0].includes('Real total'));assert.ok(drawn[0].some(t=>t.includes('24/10/2026')&&t.includes('25/10/2026')));
+ assert.ok(!drawn[0].includes('Totales por unidad'));assert.ok(!drawn[0].includes('Meta total'));assert.ok(!drawn[0].includes('Real total'));assert.ok(drawn[0].some(t=>t.includes('24/10/2026')));assert.ok(drawn[1].some(t=>t.includes('25/10/2026')));assert.ok(drawn[0].includes('Eficiencias'));assert.ok(drawn[1].includes('Estatus'));
  assert.match(productionShareMessage(r,new Date(2026,9,25,7)),/turno TC.*turno TA.*25\/10\/2026\.$/);
 });
 
@@ -89,6 +89,23 @@ test('PDF dibuja desperdicio secundario con meta, cero válido y sin inventar da
  const samples=[['.25','.2'],['.25','.4'],['0','0'],['.25','']];Object.values(r.rows).forEach((row,i)=>Object.assign(row,{active:false,target:'100',actual:'100',wasteTarget:samples[i][0],wasteActual:samples[i][1]}));const original=JSON.stringify(r),rects=[],texts=[];
  const createCanvas=()=>{const ctx={scale(){},fillRect(x,y,w,h){rects.push({x,y,w,h,color:this.fillStyle});},fillText(t){texts.push(String(t));},measureText:t=>({width:String(t).length*4})};return {getContext:()=>ctx,toDataURL:()=> 'data:image/jpeg;base64,'+Buffer.from(jpeg).toString('base64')};};
  createProductionPdf(r,c,{createCanvas});const bars=rects.filter(r=>r.h===5&&['#218547','#c92532'].includes(r.color));assert.equal(bars.length,3);assert.deepEqual(bars.map(b=>b.color),['#218547','#c92532','#218547']);assert.equal(bars[2].w,0);assert.ok(bars.every(b=>Number.isFinite(b.w)&&b.w>=0&&b.w<=471));assert.equal(texts.filter(t=>t.startsWith('Desperdicio real:')).length,3);assert.equal(JSON.stringify(r),original);
+});
+
+test('un reporte extenso conserva todas las eficiencias y todo el estatus en dos hojas largas',async()=>{
+ const {normalizeCatalog}=await import('../public/plant-catalog.js');
+ const {createProductionReport}=await import('../public/production-model.js');
+ const catalog=normalizeCatalog({processes:Array.from({length:18},(_,i)=>({id:'proceso-'+i,name:'Proceso '+i,unit:'kg',efficiency:true}))},'sacos');
+ const report=createProductionReport(catalog,{teamId:'fixture',teamName:'Equipo ficticio',date:'2026-12-12'});
+ for(const row of Object.values(report.rows)){row.active=true;row.includeEfficiency=true;row.target='100';row.actual='90';row.efficiencyComment='Ajuste programado y seguimiento de la producción durante el turno. '.repeat(3);row.comment='Observación de estatus con seguimiento del proceso durante el turno. '.repeat(3);}
+ const drawn=[],canvases=[];
+ const createCanvas=()=>{const lines=[];drawn.push(lines);const canvas={width:0,height:0,getContext:()=>({scale(){},fillRect(){},fillText:(value,x,y)=>lines.push({text:String(value),y}),measureText:value=>({width:String(value).length*4})}),toDataURL:()=> 'data:image/jpeg;base64,'+Buffer.from(jpeg).toString('base64')};canvases.push(canvas);return canvas;};
+ const bytes=createProductionPdf(report,catalog,{createCanvas});
+ const pdf=new TextDecoder('latin1').decode(bytes);
+ const heights=[...pdf.matchAll(/\/MediaBox \[0 0 595 (\d+)\]/g)].map(match=>Number(match[1]));
+ assert.equal(heights.length,2);assert.ok(heights.every(height=>height>842));
+ assert.equal(canvases.length,2);
+ for(let i=0;i<18;i++){assert.ok(drawn[0].some(line=>line.text==='Proceso '+i+' (kg)'));assert.ok(drawn[1].some(line=>line.text==='Proceso '+i));}
+ assert.ok(drawn[0].every(line=>line.y<heights[0]-25));assert.ok(drawn[1].every(line=>line.y<heights[1]-25));
 });
 
 test('el saludo usa la hora de envío y el mensaje sólo incluye la fecha actual',async()=>{
