@@ -2,7 +2,7 @@ import {TEAM_TOOLS,isToolEnabledForTeam} from './profiles.js';
 import {calculateEfficiency,efficiencyBand,createProductionReport} from './production-model.js';
 import {defaultCatalog} from './plant-catalog.js';
 import {createProductionPdf} from './production-pdf.js';
-import {loadReportBrand} from './report-brand.js';
+import {loadReportBrand,loadSuperToolsBrand} from './report-brand.js';
 
 /** Fresh, fictitious snapshot; never reads a team's catalogue, draft or assets. */
 export function createProductionExample() {
@@ -64,7 +64,8 @@ export function createTeamToolLibrary({getTeam,onRequest,root=document}) {
           preview.replaceChildren(node('p','hint','Preparando reporte de ejemplo…'));
           await new Promise(resolve=>requestAnimationFrame(resolve));
           const {report,catalog}=createProductionExample(),pages=[];
-          createProductionPdf(report,catalog,{brandLogo:await loadReportBrand(),createCanvas:()=>{const canvas=node('canvas');pages.push(canvas);return canvas;}});
+          const [brandLogo,superToolsLogo]=await Promise.all([loadReportBrand(),loadSuperToolsBrand()]);
+          createProductionPdf(report,catalog,{brandLogo,superToolsLogo,createCanvas:()=>{const canvas=node('canvas');pages.push(canvas);return canvas;}});
           preview.replaceChildren(node('h4','','Reporte de ejemplo'),node('p','hint','Datos ficticios. Estas son las mismas páginas que genera el PDF; no se guarda ni se comparte ningún archivo.'));
           pages.forEach((canvas,index)=>{const figure=node('figure');canvas.setAttribute('role','img');canvas.setAttribute('aria-label','Página '+(index+1)+' del reporte de ejemplo: '+(index===0?'eficiencias y gráfica de cumplimiento':'estatus de planta'));const sheet=node('div','tool-pdf-sheet');sheet.tabIndex=0;sheet.setAttribute('role','region');sheet.setAttribute('aria-label','Página '+(index+1)+' del reporte, vista ampliable');sheet.append(canvas);const zoom=button('Ampliar página '+(index+1),()=>{const expanded=sheet.classList.toggle('is-zoomed');zoom.setAttribute('aria-pressed',String(expanded));zoom.textContent=(expanded?'Ajustar página ':'Ampliar página ')+(index+1);});zoom.setAttribute('aria-pressed','false');figure.append(sheet,node('figcaption','hint','Página '+(index+1)+' de '+pages.length),zoom);preview.append(figure);});
         }

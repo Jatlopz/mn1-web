@@ -102,7 +102,7 @@ import { createMeetingReport, REPORT_PREFS_KEY, reportLogoKey } from './meeting-
 import { createCloudWorkspace } from './cloud-workspace.js';
 import { createProductionStudio } from './production-studio.js';
 import { createProductionPdf, createProductionImages, pdfBytesDataUrl, productionReportFileName, productionShareMessage } from './production-pdf.js';
-import { loadReportBrand } from './report-brand.js';
+import { loadReportBrand, loadSuperToolsBrand } from './report-brand.js';
 import { recoverPendingReceive } from './cloud-model.js';
 import { seedStarterImages } from './starter-templates.js';
 import {
@@ -4761,7 +4761,8 @@ async function boot() {
     report=await reportWithSupervisor(report);
     const native = app.mode === 'native';
     if(native && !app.capabilitySet.has(CAPABILITIES.SHARE_PDF)) throw Error('Para compartir PDF, abre Settings → Actualizaciones y actualiza desde la app. El borrador queda guardado.');
-    const bytes = createProductionPdf(report,catalog,{brandLogo:await loadReportBrand()});
+    const [brandLogo,superToolsLogo]=await Promise.all([loadReportBrand(),loadSuperToolsBrand()]);
+    const bytes = createProductionPdf(report,catalog,{brandLogo,superToolsLogo});
     const fileName = productionReportFileName(report), message = productionShareMessage(report);
     if(native){const result=await app.bridge.request('SHARE_PDF',{pdfDataUrl:pdfBytesDataUrl(bytes),fileName,message},{timeoutMs:300000});if(!result.ok)throw Error(result.message);return result.message;}
     const blob=new Blob([bytes],{type:'application/pdf'});
@@ -4804,7 +4805,7 @@ async function boot() {
   const productionStorage=productionSettingsStorage(app.storage,productionSettingsApi);
   const loomStorage=productionSettingsStorage(app.storage,productionSettingsApi);
   const laminationStorage=productionSettingsStorage(app.storage,productionSettingsApi);
-  app.productionStudio=createProductionStudio(()=>({storage:productionStorage,onClose:()=>{app.teamToolsOpen=true;renderAll(dom,app,{syncFields:false});dom.teamToolsHome?.focus();},onShare:(report,catalog)=>exportProduction(report,catalog),onDownload:app.mode==='native'?null:(report,catalog)=>exportProduction(report,catalog,true),onPrepareImages:async(report,catalog)=>createProductionImages(await reportWithSupervisor(report),catalog,{brandLogo:await loadReportBrand()}),messageForReport:productionShareMessage,onShareImages:shareProductionImages,onDownloadImages:downloadProductionImages}));
+  app.productionStudio=createProductionStudio(()=>({storage:productionStorage,onClose:()=>{app.teamToolsOpen=true;renderAll(dom,app,{syncFields:false});dom.teamToolsHome?.focus();},onShare:(report,catalog)=>exportProduction(report,catalog),onDownload:app.mode==='native'?null:(report,catalog)=>exportProduction(report,catalog,true),onPrepareImages:async(report,catalog)=>{const [brandLogo,superToolsLogo]=await Promise.all([loadReportBrand(),loadSuperToolsBrand()]);return createProductionImages(await reportWithSupervisor(report),catalog,{brandLogo,superToolsLogo});},messageForReport:productionShareMessage,onShareImages:shareProductionImages,onDownloadImages:downloadProductionImages}));
   document.getElementById('open-production').addEventListener('click',()=>launchTeamTool(dom,app,'production'));
   app.shiftLogbook=createShiftLogbook(()=>({storage:productionStorage,api:shiftLogbookApi,shareImages:shareLogbookImages,downloadImages:downloadLogbookImages,openSupervisorLogin:continuation=>app.cloud?.openSupervisorLogin(continuation)}));
   document.getElementById('open-logbook').addEventListener('click',()=>launchTeamTool(dom,app,'logbook'));

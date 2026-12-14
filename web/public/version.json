@@ -1,6 +1,6 @@
 {
-  "version": "0.5.72",
+  "version": "0.5.73",
   "protocol": 1,
   "updated": "2026-12-13",
-  "notes": "Los reportes de producción, bitácora y reunión muestran el logo de Plasti Nova en la esquina superior izquierda."
+  "notes": "Los reportes muestran SuperTools con su logo a la izquierda y Plasti Nova en la esquina superior derecha."
 }
