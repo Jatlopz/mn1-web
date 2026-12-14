@@ -6,7 +6,7 @@ import {build as bundle} from 'esbuild';
 const INSFORGE_SDK_PATH=fileURLToPath(import.meta.resolve('@insforge/sdk'));
 const XLSX_PATH=fileURLToPath(import.meta.resolve('xlsx'));
 
-const MODULES = ['production-settings.js','insforge-admin.js','theme-bootstrap.js','team-carousel.js','corporate-board.js','creator-info.js','idea-attachment.js','desktop-install.js','loom-photos.js','looms-model.js','loom-target-import.js','looms-studio.js','shift-logbook-model.js','shift-logbook-image.js','shift-logbook.js','document-checklist.js','tool-icons.js','lamination-model.js','lamination-studio.js','registry-model.js','registry-admin.js','staff-admin.js','iso-calendar.js','team-tool-library.js','plant-catalog.js','production-model.js','production-pdf.js','production-studio.js','themes.js','cloud-client.js','cloud-model.js','cloud-workspace.js','app.js','meeting-report.js','bridge.js','profiles.js','renderer.js','starter-templates.js','storage.js','voice.js'];
+const MODULES = ['production-settings.js','insforge-admin.js','theme-bootstrap.js','team-carousel.js','corporate-board.js','creator-info.js','idea-attachment.js','desktop-install.js','loom-photos.js','looms-model.js','loom-target-import.js','looms-studio.js','shift-logbook-model.js','shift-logbook-image.js','shift-logbook.js','document-checklist.js','tool-icons.js','lamination-model.js','lamination-studio.js','registry-model.js','registry-admin.js','staff-admin.js','iso-calendar.js','team-tool-library.js','plant-catalog.js','production-model.js','report-brand.js','production-pdf.js','production-studio.js','themes.js','cloud-client.js','cloud-model.js','cloud-workspace.js','app.js','meeting-report.js','bridge.js','profiles.js','renderer.js','starter-templates.js','storage.js','voice.js'];
 const LOCAL_IMPORT = /from\s+(['"])\.\/([A-Za-z0-9_-]+\.js)\1/g;
 const MAX_STARTER_IMAGE_BYTES = 4 * 1024 * 1024;
 const THEME_TEXTURES = Object.freeze([
@@ -475,6 +475,11 @@ export async function buildSite(source, destination) {
   const brandBytes=await readFile(brandFile);
   if(brandBytes.length!==BRAND_SYMBOL.size||createHash('sha256').update(brandBytes).digest('hex')!==BRAND_SYMBOL.sha256||!brandBytes.subarray(0,8).equals(PNG_SIGNATURE))throw Error('Brand symbol integrity mismatch');
   output[BRAND_SYMBOL.path]=brandBytes;
+  const reportLogoPath='plasti-nova-logo.png',reportLogoFile=path.join(source,reportLogoPath),reportLogoStat=await lstat(reportLogoFile);
+  if(!reportLogoStat.isFile()||reportLogoStat.isSymbolicLink()||reportLogoStat.size!==21111||!isWithin(await realpath(reportLogoFile),sourceReal))throw Error('Invalid report logo');
+  const reportLogoBytes=await readFile(reportLogoFile);
+  if(!reportLogoBytes.subarray(0,8).equals(PNG_SIGNATURE)||createHash('sha256').update(reportLogoBytes).digest('hex')!=='d07beb9c10ff8afba003a41e31448aecc5788128ca88f5b2a88ace1109b1678a')throw Error('Report logo integrity mismatch');
+  output[reportLogoPath]=reportLogoBytes;
 
 
   await mkdir(destination, {recursive:true});

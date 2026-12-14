@@ -11,12 +11,12 @@ const STARTER_PNGS = [
   'templates/indestructibles.c9e3d4ac8d3d6f3f.png',
   'templates/super-guerreros.8200d4c6f9ede505.png',
 ];
-const MODULE_PATTERN = /^(production-settings|insforge-admin|theme-bootstrap|team-carousel|corporate-board|creator-info|idea-attachment|desktop-install|looms-model|loom-photos|loom-target-import|looms-studio|shift-logbook-model|shift-logbook-image|shift-logbook|document-checklist|tool-icons|lamination-model|lamination-studio|registry-model|registry-admin|staff-admin|iso-calendar|team-tool-library|plant-catalog|production-model|production-pdf|production-studio|themes|app|meeting-report|bridge|profiles|renderer|starter-templates|storage|voice|cloud-client|cloud-model|cloud-workspace)\.[a-f0-9]{16}\.js$/;
+const MODULE_PATTERN = /^(production-settings|insforge-admin|theme-bootstrap|team-carousel|corporate-board|creator-info|idea-attachment|desktop-install|looms-model|loom-photos|loom-target-import|looms-studio|shift-logbook-model|shift-logbook-image|shift-logbook|document-checklist|tool-icons|lamination-model|lamination-studio|registry-model|registry-admin|staff-admin|iso-calendar|team-tool-library|plant-catalog|production-model|production-pdf|report-brand|production-studio|themes|app|meeting-report|bridge|profiles|renderer|starter-templates|storage|voice|cloud-client|cloud-model|cloud-workspace)\.[a-f0-9]{16}\.js$/;
 
 test('published bundle contains every module with coherent content hashes', async () => {
   const out = await mkdtemp(path.join(tmpdir(), 'mn1-pages-'));
   const files = await buildSite(publicPath, out);
-  assert.equal(files.length, 218);
+  assert.equal(files.length, 220);
   for (const name of COMPAT_ASSETS) assert.ok(files.includes(name), `Falta compatibilidad para ${name}`);
   assert.deepEqual((await readdir(path.join(out, 'templates'))).sort(), ['indestructibles.c9e3d4ac8d3d6f3f.png', 'super-guerreros.8200d4c6f9ede505.png']);
 
@@ -36,7 +36,7 @@ test('published bundle contains every module with coherent content hashes', asyn
   for (const name of files.filter((file) => /\.js$/.test(file))) {
     modules.set(name, await readFile(path.join(out, name), 'utf8'));
   }
-  assert.equal(modules.size, 156);
+  assert.equal(modules.size, 157);
   for (const [name, content] of modules) {
     if (COMPAT_ASSETS.includes(name)) continue;
     for (const match of content.matchAll(/from\s+(['"])\.\/([A-Za-z0-9_.-]+\.js)\1/g)) {
@@ -54,15 +54,15 @@ test('published bundle contains every module with coherent content hashes', asyn
   assert.match(app, /from '\.\/starter-templates\.[a-f0-9]{16}\.js'/);
 
   const version = JSON.parse(await readFile(path.join(out, 'version.json'), 'utf8'));
-  assert.equal(version.version, '0.5.71');
+  assert.equal(version.version, '0.5.72');
   assert.equal(version.protocol, 1);
   assert.ok(files.includes('.nojekyll'));
   assert.ok(files.includes('themes/grinch-christmas.svg'));
 
-  assert.deepEqual(files.filter((file) => /\.png$/i.test(file)).sort(), [...STARTER_PNGS,...TOOL_ART.map(art=>art.path),BRAND_SYMBOL.path,'brand/desktop-clear-192.png','brand/desktop-clear-512.png'].sort());
+  assert.deepEqual(files.filter((file) => /\.png$/i.test(file)).sort(), [...STARTER_PNGS,...TOOL_ART.map(art=>art.path),BRAND_SYMBOL.path,'brand/desktop-clear-192.png','brand/desktop-clear-512.png','plasti-nova-logo.png'].sort());
   for (const file of files) {
     assert.ok(
-      MODULE_PATTERN.test(file) || /^(install\.html|app\.webmanifest|desktop-install\.[a-f0-9]{16}\.css|brand\/desktop-clear-(192|512)\.png)$/.test(file) || file === 'index.html' || /^styles\.[a-f0-9]{16}\.css$/.test(file) || file === 'version.json' || file === '.nojekyll' || STARTER_PNGS.includes(file) || TOOL_ART.some(art=>art.path===file) || THEME_ART.some(art=>art.path===file) || /^themes\/texture-(ice|violet|amber|lime|halloween|winter)\.svg$/.test(file) || file==='themes/grinch-christmas.svg' || file===CREATOR_PHOTO.path || file===BRAND_SYMBOL.path,
+      MODULE_PATTERN.test(file) || /^(install\.html|app\.webmanifest|desktop-install\.[a-f0-9]{16}\.css|brand\/desktop-clear-(192|512)\.png)$/.test(file) || file === 'index.html' || /^styles\.[a-f0-9]{16}\.css$/.test(file) || file === 'version.json' || file === '.nojekyll' || STARTER_PNGS.includes(file) || TOOL_ART.some(art=>art.path===file) || THEME_ART.some(art=>art.path===file) || /^themes\/texture-(ice|violet|amber|lime|halloween|winter)\.svg$/.test(file) || file==='themes/grinch-christmas.svg' || file===CREATOR_PHOTO.path || file===BRAND_SYMBOL.path || file==='plasti-nova-logo.png',
       `Archivo no permitido en el paquete: ${file}`,
     );
   }

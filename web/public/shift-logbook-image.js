@@ -1,3 +1,4 @@
+import {drawReportBrand} from './report-brand.js';
 const WIDTH=1600,HEIGHT=2200,MARGIN=96,CONTENT_WIDTH=WIDTH-MARGIN*2;
 const formatDate=value=>new Date(String(value)+'T12:00:00').toLocaleDateString('es-HN',{weekday:'long',day:'2-digit',month:'long',year:'numeric'});
 const safe=value=>String(value??'').normalize('NFC').trim();
@@ -19,10 +20,11 @@ function pagesFor(rows){
  if(page.length||!pages.length)pages.push(page);return pages;
 }
 
-function drawPage(canvas,report,rows,pageIndex,pageCount){
+function drawPage(canvas,report,rows,pageIndex,pageCount,brandLogo){
  canvas.width=WIDTH;canvas.height=HEIGHT;const ctx=canvas.getContext('2d');if(!ctx)throw Error('No se pudo preparar la imagen de la bitácora.');
  ctx.fillStyle='#f7fafb';ctx.fillRect(0,0,WIDTH,HEIGHT);ctx.fillStyle='#167d73';ctx.fillRect(0,0,WIDTH,22);
- ctx.fillStyle='#147167';ctx.font='800 26px system-ui, sans-serif';ctx.fillText('SUPERTOOLS',MARGIN,92);ctx.fillStyle='#183646';ctx.font='800 58px system-ui, sans-serif';ctx.fillText('Bitácora de turno',MARGIN,165);ctx.fillStyle='#627783';ctx.font='500 25px system-ui, sans-serif';ctx.fillText('Novedades y seguimiento de planta',MARGIN,210);
+ if(brandLogo)drawReportBrand(ctx,brandLogo,MARGIN,40,190);else{ctx.fillStyle='#147167';ctx.font='800 26px system-ui, sans-serif';ctx.fillText('SUPERTOOLS',MARGIN,92);}
+ ctx.fillStyle='#183646';ctx.font='800 58px system-ui, sans-serif';ctx.fillText('Bitácora de turno',MARGIN,165);ctx.fillStyle='#627783';ctx.font='500 25px system-ui, sans-serif';ctx.fillText('Novedades y seguimiento de planta',MARGIN,210);
  const metaY=260,metaWidth=(CONTENT_WIDTH-32)/3;for(let i=0;i<3;i++){ctx.fillStyle=i===1?'#e9f7f3':'#edf3f5';ctx.fillRect(MARGIN+i*(metaWidth+16),metaY,metaWidth,120);}
  const meta=[['SUPERVISOR',safe(report.supervisor_name)||'Supervisor'],['TURNO',`Turno ${safe(report.shift)||'—'}`],['FECHA',formatDate(report.report_date)]];
  for(let i=0;i<meta.length;i++){const x=MARGIN+i*(metaWidth+16)+24;ctx.fillStyle='#6a7f89';ctx.font='800 19px system-ui, sans-serif';ctx.fillText(meta[i][0],x,metaY+37);ctx.fillStyle='#183646';ctx.font='700 25px system-ui, sans-serif';for(const [lineIndex,line] of linesFor(ctx,meta[i][1],metaWidth-48).slice(0,2).entries())ctx.fillText(line,x,metaY+78+lineIndex*30);}
@@ -36,9 +38,9 @@ export function logbookShareMessage(report,now=new Date()){
  return `${greeting}, comparto bitácora del turno ${safe(report?.shift)||'—'} correspondiente al ${formatDate(report?.report_date)}.`;
 }
 
-export function createLogbookImages(report,{createCanvas=()=>document.createElement('canvas')}={}){
+export function createLogbookImages(report,{createCanvas=()=>document.createElement('canvas'),brandLogo=null}={}){
  const measure=createCanvas(),ctx=measure.getContext('2d');if(!ctx)throw Error('Canvas no disponible.');const pages=pagesFor(reportRows(ctx,report));
- return pages.map((page,index)=>{const canvas=createCanvas();return {index:index+1,section:`Bitácora · ${index+1}/${pages.length}`,dataUrl:drawPage(canvas,report,page,index,pages.length)};});
+ return pages.map((page,index)=>{const canvas=createCanvas();return {index:index+1,section:`Bitácora · ${index+1}/${pages.length}`,dataUrl:drawPage(canvas,report,page,index,pages.length,brandLogo)};});
 }
 
 export function logbookImageFileName(report,index=1,total=1){const base=`bitacora-turno-${safe(report?.shift).toLocaleLowerCase('es')||'x'}-${safe(report?.report_date)||'fecha'}`;return `${base}${total>1?`-${index}`:''}.png`;}

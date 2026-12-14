@@ -1,5 +1,6 @@
 /** PDF local de alta resolución; el mismo snapshot produce tablas y gráfico. */
 import {calculateEfficiency,validateProductionReport,efficiencyRows,efficiencyBand,productionStatusDisplay,efficiencyMeetsTarget,efficiencyCommentDisplay,parseProductionNumber,PRODUCTION_REPORT_TITLE} from './production-model.js';
+import {drawReportBrand} from './report-brand.js';
 const W=595,H=842,PDF_SCALE=2,IMAGE_SCALE=4.8,M=32;
 const encoder=new TextEncoder();
 const ascii=s=>encoder.encode(s);
@@ -29,7 +30,7 @@ export function encodeJpegPdf(pages){
 export function wrapReportText(ctx,value,width){
  const result=[];for(const paragraph of String(value??'').split('\n')){let line='';for(const word of paragraph.split(/\s+/)){if(!word)continue;if(ctx.measureText(line?(line+' '+word):word).width<=width){line=line?line+' '+word:word;continue;}if(line){result.push(line);line='';}let fragment='';for(const c of word){if(fragment&&ctx.measureText(fragment+c).width>width){result.push(fragment);fragment='';}fragment+=c;}line=fragment;}result.push(line);}return result.length?result:[''];
 }
-export function createProductionPdf(report,catalog,{createCanvas=()=>document.createElement('canvas'),onPage=null,scale=PDF_SCALE,imagesOnly=false}={}){
+export function createProductionPdf(report,catalog,{createCanvas=()=>document.createElement('canvas'),onPage=null,scale=PDF_SCALE,imagesOnly=false,brandLogo=null}={}){
  const errors=validateProductionReport(report,catalog);if(errors.length)throw Error(errors.slice(0,5).join('\n'));
  const pages=[];let canvas,ctx,y,section='',pageCount=0;
  const fmt=value=>{const parsed=typeof value==='number'&&Number.isFinite(value)?{kind:'number',value}:parseProductionNumber(value);return parsed.kind==='number'?parsed.value.toLocaleString('es-HN',{maximumFractionDigits:2}):'Sin dato';};
@@ -40,8 +41,10 @@ export function createProductionPdf(report,catalog,{createCanvas=()=>document.cr
  const finish=()=>{if(!canvas)return;if(onPage)onPage(canvas,Math.min(H-42,Math.max(1,y+12))*scale,section,pageCount);if(!imagesOnly){text('SuperTools · Supervisor: '+supervisorName,M,H-32,8,'#687b87');text('Página '+(pageCount+1),W-85,H-32,8,'#687b87');const raw=atob(canvas.toDataURL('image/jpeg',.93).split(',')[1]);pages.push({width:canvas.width,height:canvas.height,bytes:Uint8Array.from(raw,c=>c.charCodeAt(0))});}pageCount++;};
  const page=title=>{
   finish();section=title.replace(/(?: \(continuación\))+$/,'');canvas=createCanvas();canvas.width=Math.round(W*scale);canvas.height=Math.round(H*scale);ctx=canvas.getContext('2d');if(!ctx)throw Error('No se pudo dibujar el PDF.');
-  ctx.scale(scale,scale);rect(0,0,W,H,'#ffffff');rect(0,0,W,8,'#176a69');text('SUPERTOOLS',M,24,9,'#176a69',700);
-  ctx.font='700 18px Arial';const titleLines=wrapReportText(ctx,PRODUCTION_REPORT_TITLE,W-2*M);titleLines.forEach((line,i)=>text(line,M,44+i*22,18,'#102e3f',700));y=44+titleLines.length*22+8;
+  ctx.scale(scale,scale);rect(0,0,W,H,'#ffffff');rect(0,0,W,8,'#176a69');
+  if(brandLogo)drawReportBrand(ctx,brandLogo,M,22,120);
+  else text('SUPERTOOLS',M,24,9,'#176a69',700);
+  ctx.font='700 18px Arial';const titleTop=brandLogo?82:44;const titleLines=wrapReportText(ctx,PRODUCTION_REPORT_TITLE,W-2*M);titleLines.forEach((line,i)=>text(line,M,titleTop+i*22,18,'#102e3f',700));y=titleTop+titleLines.length*22+8;
   text(title,M,y,14,'#102e3f',700);y+=24;
   const plant=report.plantId==='sacos'?'Sacos':report.plantId==='polietileno'?'Polietileno':report.plantId;
   ctx.font='400 10px Arial';const contextLines=wrapReportText(ctx,'Planta '+plant+' · Supervisor: '+supervisorName,W-2*M);contextLines.forEach((line,i)=>text(line,M,y+i*13,10));y+=contextLines.length*13+4;
@@ -66,8 +69,8 @@ if(hasWaste){const wasteMax=Math.max(c.wasteTarget*1.25,c.wasteActual,.01);text(
 }
 
 /** Imágenes recortadas al contenido, dibujadas con el mismo reporte que el PDF. */
-export function createProductionImages(report,catalog,{createCanvas=()=>document.createElement('canvas')}={}){
- const images=[];createProductionPdf(report,catalog,{createCanvas,scale:IMAGE_SCALE,imagesOnly:true,onPage:(page,height,section,index)=>{
+export function createProductionImages(report,catalog,{createCanvas=()=>document.createElement('canvas'),brandLogo=null}={}){
+ const images=[];createProductionPdf(report,catalog,{createCanvas,brandLogo,scale:IMAGE_SCALE,imagesOnly:true,onPage:(page,height,section,index)=>{
   const crop=createCanvas();crop.width=page.width;crop.height=Math.min(page.height,Math.ceil(height));const context=crop.getContext('2d');if(!context)throw Error('No se pudo preparar la imagen del reporte.');context.drawImage(page,0,0,page.width,crop.height,0,0,page.width,crop.height);
   const dataUrl=crop.toDataURL('image/png');if(!dataUrl.startsWith('data:image/png;base64,')||dataUrl.length>8*1024*1024)throw Error('La imagen del reporte supera el tamaño admitido.');
   images.push({section,index:index+1,dataUrl});

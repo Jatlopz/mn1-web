@@ -22,7 +22,7 @@ async function fixture() {
 test('empaqueta sólo las imágenes de herramientas, los dos artes y la marca aprobados', async () => {
   const {source, out} = await fixture();
   const files = await buildSite(source, out);
-  assert.deepEqual(files.filter((file) => /\.png$/i.test(file)).sort(), [...APPROVED,...TOOL_ART.map(art=>art.path),BRAND_SYMBOL.path,'brand/desktop-clear-192.png','brand/desktop-clear-512.png'].sort());
+  assert.deepEqual(files.filter((file) => /\.png$/i.test(file)).sort(), [...APPROVED,...TOOL_ART.map(art=>art.path),BRAND_SYMBOL.path,'brand/desktop-clear-192.png','brand/desktop-clear-512.png','plasti-nova-logo.png'].sort());
   for (const file of APPROVED) {
     assert.deepEqual(await readFile(path.join(out, file)), await readFile(path.join(source, file)));
   }
@@ -73,7 +73,7 @@ test('nunca copia assets extra, APK, Android privado ni secretos', async () => {
   await writeFile(path.join(source, 'private-android', 'keystore.txt'), 'private');
 
   const files = await buildSite(source, out);
-  assert.deepEqual(files.filter((file) => /\.png$/i.test(file)).sort(), [...APPROVED,...TOOL_ART.map(art=>art.path),BRAND_SYMBOL.path,'brand/desktop-clear-192.png','brand/desktop-clear-512.png'].sort());
+  assert.deepEqual(files.filter((file) => /\.png$/i.test(file)).sort(), [...APPROVED,...TOOL_ART.map(art=>art.path),BRAND_SYMBOL.path,'brand/desktop-clear-192.png','brand/desktop-clear-512.png','plasti-nova-logo.png'].sort());
   for (const file of ['templates/unapproved.png', 'tracked.apk', 'secret.txt', 'private-android/keystore.txt']) {
     assert.ok(!files.includes(file));
     await assert.rejects(access(path.join(out, file)));

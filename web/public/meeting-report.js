@@ -1,6 +1,7 @@
 import { teamsForPlant } from './profiles.js';
 import { CAPABILITIES, isValidVaultKey, isPngDataUrl, pngBase64FromDataUrl, pngDataUrlFromBase64 } from './bridge.js';
 import { loadImageElement, prepareImageFile } from './renderer.js';
+import {loadReportBrand,drawReportBrand} from './report-brand.js';
 
 export const REPORT_PREFS_KEY = 'mn1.report.preferences';
 export const REPORT_STYLES_KEY = 'mn1.report.styles';
@@ -52,7 +53,7 @@ export function resolveReportFrameColor(prefs,team={}) {
   if(typeof prefs.frameColor==='string'&&/^#[a-f0-9]{6}$/i.test(prefs.frameColor))return prefs.frameColor.toLowerCase();
   return prefs.frame==='gold'?'#f5c542':/^#[a-f0-9]{6}$/i.test(team.color||'')?team.color:'#c8f751';
 }
-export function drawReport(canvas,image,prefs,team,date=new Date(),logo=null) {
+export function drawReport(canvas,image,prefs,team,date=new Date(),logo=null,brandLogo=null) {
   const size=reportDimensions(image.naturalWidth||image.width,image.naturalHeight||image.height);
   canvas.width=size.width;canvas.height=size.height;const ctx=canvas.getContext('2d');if(!ctx)throw Error('Canvas no disponible.');
   const w=size.width,h=size.height,p=size.photoHeight;const accent=resolveReportFrameColor(prefs,team);
@@ -63,6 +64,7 @@ export function drawReport(canvas,image,prefs,team,date=new Date(),logo=null) {
       const left=prefs.watermarkPosition.endsWith('left'),top=prefs.watermarkPosition.startsWith('top');
       ctx.save();ctx.globalAlpha=prefs.watermarkOpacity;ctx.drawImage(logo,left?pad:w-pad-dw,top?pad:p-pad-dh,dw,dh);ctx.restore();}
   }
+  if(brandLogo)drawReportBrand(ctx,brandLogo,w*.06,w*.06,w*.19,{background:true});
   const border=prefs.frame==='clean'?Math.max(2,w*.005):Math.max(4,w*.012);
   ctx.strokeStyle=accent;ctx.lineWidth=border;ctx.strokeRect(border/2,border/2,w-border,h-border);
   ctx.fillStyle=accent;ctx.fillRect(0,p,w,Math.max(3,w*.006));
@@ -82,14 +84,14 @@ export function reportShareMessage(preferences,team,hour) {
 }
 export function createMeetingReport(getServices) {
   const $=id=>document.getElementById(id),root=$('report-studio'),canvas=$('report-canvas');
-  let lastRenderedValues=null,teamStyles={},photo=null,capture=null,frameColor=null,logoKeys={},logoCache=new Map(),logoToken=0,prefs=null,busy=false,dirty=false,loadToken=0,priorTitle='';
+  let lastRenderedValues=null,teamStyles={},photo=null,capture=null,frameColor=null,logoKeys={},logoCache=new Map(),logoToken=0,prefs=null,busy=false,dirty=false,loadToken=0,priorTitle='',brandLogo=null;
   let customShareMessage=null;
   const services=()=>getServices();
   const message=(text,error=false)=>{const el=$('report-status');el.textContent=text;el.dataset.tone=error?'error':'info';};
   const lock=value=>{busy=value;root.setAttribute('aria-busy',String(value));for(const e of root.querySelectorAll('button,input,select,textarea'))e.disabled=value;$('report-share').disabled=value||!photo;$('report-download').disabled=value||!photo;$('report-preview').classList.toggle('is-loading',value);};
   const values=()=>normalizeReportPreferences({shareMessage:customShareMessage,frameColor,watermark:$('report-watermark').checked,watermarkOpacity:Number($('report-watermark-opacity').value)/100,watermarkPosition:$('report-watermark-position').value,logoKeys,teamId:$('report-team').value,frame:$('report-frame').value,heading:$('report-heading').value,showDate:$('report-date').checked},services().catalog);
   const renderShareMessage=(selected=values())=>{const team=services().catalog.find(t=>t.id===selected.teamId);const text=reportShareMessage(selected,team,capture?.localHour??new Date().getHours());const field=$('report-message');if(field.value!==text)field.value=text;$('report-message-count').textContent=text.length+' / 2000';};
-  const render=()=>{const selected=values();renderShareMessage(selected);lastRenderedValues=selected;const selectedTeam=services().catalog.find(t=>t.id===selected.teamId)||{};$('report-frame-color').value=resolveReportFrameColor(selected,selectedTeam);$('report-color-auto').setAttribute('aria-pressed',String(frameColor===null));for(const b of root.querySelectorAll('[data-report-color]'))b.setAttribute('aria-pressed',String(b.dataset.reportColor===frameColor));if(!photo)return;const v=values(),team=services().catalog.find(t=>t.id===v.teamId)||{};drawReport(canvas,photo,v,team,capture?.capturedAt?new Date(capture.capturedAt):new Date(),logoCache.get(v.logoKeys[v.teamId])||null);$('report-capture-info').textContent=capture?.capturedAt?'Saludo del reporte: '+greetingForHour(capture.localHour):'Hora original no disponible; saludo según la hora actual.';canvas.hidden=false;$('report-placeholder').hidden=true;};
+  const render=()=>{const selected=values();renderShareMessage(selected);lastRenderedValues=selected;const selectedTeam=services().catalog.find(t=>t.id===selected.teamId)||{};$('report-frame-color').value=resolveReportFrameColor(selected,selectedTeam);$('report-color-auto').setAttribute('aria-pressed',String(frameColor===null));for(const b of root.querySelectorAll('[data-report-color]'))b.setAttribute('aria-pressed',String(b.dataset.reportColor===frameColor));if(!photo)return;const v=values(),team=services().catalog.find(t=>t.id===v.teamId)||{};drawReport(canvas,photo,v,team,capture?.capturedAt?new Date(capture.capturedAt):new Date(),logoCache.get(v.logoKeys[v.teamId])||null,brandLogo);$('report-capture-info').textContent=capture?.capturedAt?'Saludo del reporte: '+greetingForHour(capture.localHour):'Hora original no disponible; saludo según la hora actual.';canvas.hidden=false;$('report-placeholder').hidden=true;};
   const persist=async(next=values())=>{const {storage}=services();if(!storage)throw Error('No hay almacenamiento disponible.');teamStyles[next.teamId]={...next,logoKeys:{}};await storage.putText(REPORT_STYLES_KEY,JSON.stringify(teamStyles));await storage.putText(REPORT_PREFS_KEY,JSON.stringify(next));prefs=next;dirty=false;};
   async function acceptPhoto(dataUrl) {
     if(!isPngDataUrl(dataUrl))throw Error('La cámara no devolvió una imagen válida.');
@@ -122,7 +124,7 @@ export function createMeetingReport(getServices) {
       const select=$('report-team');select.replaceChildren();for(const team of visibleTeams){const option=document.createElement('option');option.value=team.id;option.textContent=team.name;select.append(option);}
       select.value=prefs.teamId;$('report-frame').value=prefs.frame;$('report-heading').value=prefs.heading;$('report-date').checked=prefs.showDate;dirty=false;logoKeys={...prefs.logoKeys};$('report-watermark').checked=prefs.watermark;$('report-watermark-opacity').value=String(Math.round(prefs.watermarkOpacity*100));$('report-watermark-position').value=prefs.watermarkPosition;
       if(!photo&&s.storage){const stored=await s.storage.getText(REPORT_PHOTO_KEY);if(stored){const savedPhoto=parseCaptureRecord(stored);if(savedPhoto){const url=pngDataUrlFromBase64(savedPhoto.imageBase64);photo=await loadImageElement(url);capture=savedPhoto;}}}
-      if(token!==loadToken)return;await loadLogo();render();message(photo?'Tu último reporte está listo para editar.':'Toma una foto para crear el reporte.');
+      if(token!==loadToken)return;brandLogo=await loadReportBrand();await loadLogo();render();message(photo?'Tu último reporte está listo para editar.':'Toma una foto para crear el reporte.');
     }catch(e){message('No se pudieron leer los datos del reporte: '+e.message,true);return false;}finally{lock(false);}
     await pick(true);
     return true;

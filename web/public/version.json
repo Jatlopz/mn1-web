@@ -1,6 +1,6 @@
 {
-  "version": "0.5.71",
+  "version": "0.5.72",
   "protocol": 1,
-  "updated": "2026-12-08",
-  "notes": "La recuperación de contraseña abre SuperTools desde el enlace de Supabase y permite elegir una nueva contraseña sin pedir un código inexistente."
+  "updated": "2026-12-13",
+  "notes": "Los reportes de producción, bitácora y reunión muestran el logo de Plasti Nova en la esquina superior izquierda."
 }
