@@ -1,6 +1,6 @@
 {
-  "version": "0.5.74",
+  "version": "0.5.75",
   "protocol": 1,
-  "updated": "2026-12-13",
-  "notes": "El reporte de planta separa Eficiencias y Estatus en dos hojas completas, con encabezados breves y sin texto repetido."
+  "updated": "2026-12-14",
+  "notes": "Las fotos del reporte de reunión ya no llevan los logos automáticos de SuperTools y Plasti Nova."
 }
