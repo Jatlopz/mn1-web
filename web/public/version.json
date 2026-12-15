@@ -1,6 +1,6 @@
 {
-  "version": "0.5.75",
+  "version": "0.5.76",
   "protocol": 1,
   "updated": "2026-12-14",
-  "notes": "Las fotos del reporte de reunión ya no llevan los logos automáticos de SuperTools y Plasti Nova."
+  "notes": "El encabezado de las imágenes de bitácora deja más espacio entre SuperTools y el título."
 }

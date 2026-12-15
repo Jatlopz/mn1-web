@@ -94,3 +94,9 @@ test('genera el reporte de bitácora como PNG de alta resolución sin mutar el h
  assert.equal(logbookImageFileName(report),'bitacora-turno-a-2026-12-01.png');
  assert.match(logbookShareMessage(report,new Date(2026,11,1,19)),/^Buenas noches/);
 });
+test('el título de bitácora deja espacio debajo de la marca de SuperTools',()=>{
+ const labels=[];const createCanvas=()=>({getContext:()=>({fillRect(){},fillText(text,x,y){labels.push({text,x,y});},measureText:text=>({width:String(text).length*14}),drawImage(){},save(){},restore(){},beginPath(){},moveTo(){},lineTo(){},stroke(){}}),toDataURL:()=> 'data:image/png;base64,AAAA'});
+ createLogbookImages({report_date:'2026-12-01',shift:'A',supervisor_name:'Supervisora Ficticia',entries:[{name:'Telares',active:true,note:''}]},{createCanvas,superToolsLogo:{width:100,height:100}});
+ assert.ok(labels.find(label=>label.text==='Bitácora de turno').y>=200);
+ assert.ok(labels.find(label=>label.text==='Novedades y seguimiento de planta').y>labels.find(label=>label.text==='Bitácora de turno').y+40);
+});
