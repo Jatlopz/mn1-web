@@ -3,7 +3,20 @@ import assert from 'node:assert/strict';
 import {defaultCatalog,normalizeCatalog} from '../public/plant-catalog.js';
 import {createProductionReport,normalizeProductionReport,productionDraftKey} from '../public/production-model.js';
 import {openProductionData,addMissingSharedProcesses,reconcileProductionCatalog,productionPreviewRows,saveProductionDraft,productionOrderedRows,normalizeProductionOrder,productionChartRows,productionOrderKey,productionChartGroups,normalizeProductionDefaults,productionDefaultsFor,applyProductionDefaults,productionDefaultsKey,productionWasteBar} from '../public/production-studio.js';
+import {productionReportHistoryKey,readSavedProductionReports,saveProductionReportToHistory} from '../public/production-report-history.js';
 const context={teamId:'champions',teamName:'Equipo de prueba',plantId:'sacos',date:'2026-10-24'};
+
+test('guarda reportes generados como copias consultables sin cambiar el borrador ni duplicar el mismo reporte',async()=>{
+ const data=new Map(),storage={getText:async key=>data.get(key)??null,putText:async(key,value)=>{data.set(key,value);}};
+ const original=createProductionReport(defaultCatalog(),context);original.supervisorName='Persona Ficticia';original.rows.extrusion.actual='100';
+ const first=await saveProductionReportToHistory(storage,original);assert.equal(first.saved,true);assert.equal(first.entries.length,1);
+ original.rows.extrusion.actual='150';const second=await saveProductionReportToHistory(storage,original);assert.equal(second.entries.length,2);
+ assert.equal(second.entries[0].report.rows.extrusion.actual,'100');assert.equal(second.entries[0].report.supervisorName,'Persona Ficticia');
+ assert.equal((await saveProductionReportToHistory(storage,original)).saved,false);
+ assert.equal(readSavedProductionReports(data.get(productionReportHistoryKey(original.teamId)),original.teamId).length,2);
+ data.set(productionReportHistoryKey(original.teamId),'{malformed');
+ await assert.rejects(saveProductionReportToHistory(storage,original));assert.equal(data.get(productionReportHistoryKey(original.teamId)),'{malformed');
+});
 
 test('el catálogo compartido no añade otra fila con el mismo proceso ni repite su captura',()=>{
  const catalog=defaultCatalog(), report=createProductionReport(catalog,context);

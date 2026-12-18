@@ -1,6 +1,7 @@
 export function productionImageShareMode(mode, userAgent='') { return mode !== 'native' && /Windows/i.test(userAgent) ? 'download' : 'share'; }
 import { defaultCatalog, normalizeCatalog, catalogKey, PROCESS_LIMITS } from './plant-catalog.js';
 import { createProductionReport, normalizeProductionReport, parseProductionNumber, calculateEfficiency, validateProductionReport, productionDraftKey, hasEfficiencyInput, efficiencyRows, productionTimingFor, requiresEfficiencyReason, productionStatusDisplay, efficiencyMeetsTarget, efficiencyCommentDisplay, productionCountLabels, PRODUCTION_REPORT_TITLE, PRODUCTION_HISTORY_LIMIT } from './production-model.js';
+import {productionReportHistoryKey,readSavedProductionReports,saveProductionReportToHistory} from './production-report-history.js';
 
 const clone = value => JSON.parse(JSON.stringify(value));
 const fmt = value => value === null ? 'Sin datos' : new Intl.NumberFormat('es-HN', {maximumFractionDigits:2}).format(value);
@@ -214,7 +215,7 @@ export function createProductionStudio(getServices) {
   const back=button('← Herramientas','prod-back',()=>void close());
   const heading=node('div','prod-title-wrap');heading.append(node('p','prod-eyebrow','CONTROL DE PLANTA'));
   const title=node('h1','','Eficiencias y estatus');title.id='production-title';heading.append(title);
-  const catalogButton=button('Catálogo','prod-secondary',()=>openCatalog());const fixedButton=button('Valores fijos','prod-secondary',openDefaults),headerActions=node('div','prod-header-actions');headerActions.append(fixedButton,catalogButton);header.append(back,heading,headerActions);
+  const catalogButton=button('Catálogo','prod-secondary',()=>openCatalog());const fixedButton=button('Valores fijos','prod-secondary',openDefaults),historyButton=button('Historial','prod-secondary',()=>openHistory()),headerActions=node('div','prod-header-actions');headerActions.append(historyButton,fixedButton,catalogButton);header.append(back,heading,headerActions);
   const context=node('p','prod-context');
   const metadata=node('div','prod-metadata');
   function field(label,type='text') {const wrap=node('label','prod-field');wrap.append(node('span','',label));const input=node('input');input.type=type;wrap.append(input);return {wrap,input};}
@@ -240,11 +241,11 @@ export function createProductionStudio(getServices) {
   const save=button('Guardar borrador','prod-secondary',()=>void guardedSave());
   const download=button('Descargar PDF','prod-secondary',()=>void exportReport('onDownload'));
   const share=button('Compartir PDF','prod-primary',()=>void exportReport('onShare'));
-  const imagesButton=button('Compartir imágenes','prod-secondary',()=>void prepareImages());
+  const imagesButton=button('Compartir reporte','prod-secondary',()=>void prepareImages());
   footer.append(save,download,imagesButton,share);
-  const privacy=node('p','prod-privacy','Captura manual de Sysprod. Borrador y catálogo guardados en este teléfono; el envío se confirma al compartir.');
+  const privacy=node('p','prod-privacy','Borrador, catálogo e historial de reportes guardados en este dispositivo. Descarga los reportes que necesites como respaldo externo.');
   shell.append(header,context,timingCard,timingEditor,tabs,catalogNotice,feedback,errors,statusPanel,effPanel,previewPanel,footer,privacy);root.append(shell);doc.body.append(root);
-  let report=null,catalog=null,contextValue=null,busy=false,dirty=false,tab='status',priorAppHidden=false,queue=Promise.resolve(),catalogChanged=false,productHistory=Object.create(null),productHistoryWritable=true,productHistoryWarning='',processOrder=null,orderWritable=true,defaults={version:1,months:{}},defaultsWritable=true;
+  let report=null,catalog=null,contextValue=null,busy=false,dirty=false,tab='status',priorAppHidden=false,queue=Promise.resolve(),catalogChanged=false,productHistory=Object.create(null),productHistoryWritable=true,productHistoryWarning='',processOrder=null,orderWritable=true,defaults={version:1,months:{}},defaultsWritable=true,savedReports=[],historyReadable=true;
   const app=doc.getElementById('app');
   const catalogDialog=node('dialog','prod-catalog-dialog');catalogDialog.setAttribute('aria-labelledby','prod-catalog-title');
   const catalogHead=node('div','prod-dialog-head'),catalogTitle=node('h2','','Catálogo de procesos');catalogTitle.id='prod-catalog-title';
@@ -265,14 +266,32 @@ export function createProductionStudio(getServices) {
   catalogDialog.addEventListener('cancel',event=>{if(busy)event.preventDefault();});
   function message(text,error=false){feedback.textContent=text;feedback.dataset.tone=error?'error':'info';}
   function lock(value){busy=value;root.setAttribute('aria-busy',String(value));for(const e of root.querySelectorAll('button,input,select,textarea'))e.disabled=value;}
-  const imagesDialog=node('dialog','prod-detail-dialog prod-images-dialog'),imagesHead=node('div','prod-dialog-head'),imagesTitle=node('h2','','Imágenes del reporte'),imagesClose=button('×','prod-icon',()=>imagesDialog.close()),imagesList=node('div','prod-images-list'),imagesStatus=node('p','prod-feedback');
+  const imagesDialog=node('dialog','prod-detail-dialog prod-images-dialog'),imagesHead=node('div','prod-dialog-head'),imagesTitle=node('h2','','Compartir reporte'),imagesClose=button('×','prod-icon',()=>imagesDialog.close()),imagesList=node('div','prod-images-list'),imagesStatus=node('p','prod-feedback');
   imagesTitle.id='prod-images-title';imagesDialog.setAttribute('aria-labelledby',imagesTitle.id);imagesClose.setAttribute('aria-label','Cerrar imágenes');imagesStatus.setAttribute('role','status');imagesHead.append(imagesTitle,imagesClose);const imageHint=node('p','prod-hint','Revisa las imágenes una por una. Se compartirán como archivos separados.'),imageMessageLabel=node('label','prod-field prod-image-message'),imageMessage=node('textarea');imageMessage.id='prod-image-message';imageMessage.rows=3;imageMessage.maxLength=2000;imageMessageLabel.append(node('span','','Mensaje para compartir'),imageMessage);imagesDialog.append(imagesHead,imageHint,imageMessageLabel,imagesList,imagesStatus);imagesDialog.addEventListener('cancel',event=>{if(busy)event.preventDefault();});root.append(imagesDialog);
   const imagePreviewDialog=node('dialog','prod-detail-dialog prod-image-preview-dialog'),previewHead=node('div','prod-dialog-head'),previewTitle=node('h2','','Vista previa'),previewClose=button('×','prod-icon',()=>imagePreviewDialog.close()),previewImage=node('img','prod-image-preview');
   imagePreviewDialog.setAttribute('aria-label','Vista previa del reporte');previewClose.setAttribute('aria-label','Cerrar vista previa');previewHead.append(previewTitle,previewClose);
   let previewPages=[],previewIndex=0;const previewNavigation=node('div','prod-preview-navigation'),previous=button('Anterior','prod-secondary',()=>{if(previewIndex>0){previewIndex--;showPreview();}}),next=button('Siguiente','prod-secondary',()=>{if(previewIndex<previewPages.length-1){previewIndex++;showPreview();}}),previewCount=node('span');
   function showPreview(){const image=previewPages[previewIndex];previewImage.src=image.dataUrl;previewImage.alt='Vista previa: '+image.section;previewTitle.textContent=image.section;previewCount.textContent=(previewIndex+1)+' / '+previewPages.length;previous.disabled=previewIndex===0;next.disabled=previewIndex===previewPages.length-1;}
   previewNavigation.append(previous,previewCount,next);previewHead.append(previewNavigation);imagePreviewDialog.append(previewHead,previewImage);root.append(imagePreviewDialog);
+  const historyDialog=node('dialog','prod-detail-dialog prod-history-dialog'),historyHead=node('div','prod-dialog-head'),historyTitle=node('h2','','Historial de reportes'),historyClose=button('×','prod-icon',()=>historyDialog.close()),historyList=node('div','prod-history-list'),historyStatus=node('p','prod-feedback');
+  historyTitle.id='prod-history-title';historyDialog.setAttribute('aria-labelledby',historyTitle.id);historyClose.setAttribute('aria-label','Cerrar historial');historyHead.append(historyTitle,historyClose);historyDialog.append(historyHead,node('p','prod-hint','Reportes generados en este dispositivo. Cada registro conserva los datos y el orden de los procesos de ese momento.'),historyList,historyStatus);root.append(historyDialog);
   function serial(operation){const task=queue.then(operation);queue=task.catch(()=>{});return task;}
+  function renderHistory(){
+    historyList.replaceChildren();historyStatus.textContent='';
+    if(!historyReadable){historyStatus.textContent='No se pudo leer el historial. No se sobrescribirá.';return;}
+    if(!savedReports.length){historyList.append(node('p','prod-empty','Aún no hay reportes generados en este dispositivo.'));return;}
+    for(const entry of [...savedReports].reverse()){
+      const item=node('article','prod-history-item'),info=node('div');
+      info.append(node('strong','',dateLabel(entry.report.date)+' · Estatus '+entry.report.statusShift),node('p','prod-hint','Eficiencias '+entry.report.efficiencyShift+' · '+dateLabel(entry.report.efficiencyDate??entry.report.date)+' · '+(entry.report.supervisorName||'Supervisor')));
+      const action=button('Ver y compartir','prod-secondary',()=>void prepareImages(entry.report,false));item.append(info,action);historyList.append(item);
+    }
+  }
+  async function openHistory(){if(busy||!report)return;historyStatus.textContent='Cargando historial…';try{savedReports=readSavedProductionReports(await getServices().storage.getText(productionReportHistoryKey(contextValue.teamId)),contextValue.teamId);historyReadable=true;}catch{historyReadable=false;}renderHistory();historyDialog.showModal();}
+  async function recordReport(snapshot){
+    if(!historyReadable)throw Error('El historial no se pudo leer; no se guardará encima de los respaldos existentes.');
+    const result=await serial(()=>saveProductionReportToHistory(getServices().storage,snapshot));
+    savedReports=result.entries;
+  }
   const stamp=()=>{dirty=true;report.updatedAt=new Date().toISOString();};
   function selectTab(id){tab=id;root.dataset.tab=id;for(const [key,panel] of Object.entries(panels)){panel.hidden=key!==id;tabButtons[key].setAttribute('aria-pressed',String(key===id));}if(id==='preview')renderPreview();}
   for(const [input,key] of [[date.input,'date'],[effDate.input,'efficiencyDate'],[effShift.input,'efficiencyShift'],[statusShift.input,'statusShift']])input.addEventListener('input',()=>{if(!report)return;report[key]=input.value;report.timingMode='manual';stamp();renderTiming();if(tab==='preview')renderPreview();});
@@ -444,22 +463,24 @@ const waste=node('div','prod-chart-waste'),wasteHead=node('div','prod-chart-wast
   async function exportReport(callback){
     if(busy||!report)return;const issues=validateProductionReport(report,catalog);errors.replaceChildren();errors.hidden=!issues.length;
     if(issues.length){errors.append(node('strong','','Completa estos datos:'));const list=node('ul');for(const issue of issues)list.append(node('li','',issue));errors.append(list);message('Revisa los datos pendientes antes de generar el PDF.',true);errors.scrollIntoView({block:'start'});return;}
-    lock(true);message('Preparando reporte…');try{await persist();const service=getServices()[callback];if(typeof service!=='function')throw Error('Esta versión todavía no puede generar el PDF. Revisa Actualizaciones.');const result=await service(clone({...report,rows:Object.fromEntries(productionOrderedRows(report,processOrder))}),clone(report.catalogSnapshot||catalog));message(typeof result==='string'?result:result?.message||'Reporte preparado. Confirma el siguiente paso en el selector de tu dispositivo.');}catch(error){message(error.message||'No se pudo preparar el PDF; el borrador se conserva.',true);}finally{lock(false);}
+    lock(true);message('Preparando reporte…');try{await persist();const services=getServices(),service=services[callback];if(typeof service!=='function')throw Error('Esta versión todavía no puede generar el PDF. Revisa Actualizaciones.');const snapshot=await services.identifyReport(clone({...report,rows:Object.fromEntries(productionOrderedRows(report,processOrder))}));const result=await service(snapshot,clone(report.catalogSnapshot||catalog));await recordReport(snapshot);message(typeof result==='string'?result:result?.message||'Reporte preparado. Quedó guardado en el historial.');}catch(error){message(error.message||'No se pudo preparar o guardar el reporte; el borrador se conserva.',true);}finally{lock(false);}
   }
-  async function prepareImages(){
+  async function prepareImages(previous=null,saveCurrent=true){
     if(busy||!report)return;
-    const issues=validateProductionReport(report,catalog);errors.replaceChildren();errors.hidden=!issues.length;
+    const selected=previous??report,selectedCatalog=previous?.catalogSnapshot??catalog;
+    const issues=validateProductionReport(selected,selectedCatalog);errors.replaceChildren();errors.hidden=!issues.length;
     if(issues.length){errors.append(node('strong','','Completa estos datos:'));const list=node('ul');for(const issue of issues)list.append(node('li','',issue));errors.append(list);message('Revisa los datos pendientes antes de generar las imágenes.',true);errors.scrollIntoView({block:'start'});return;}
     lock(true);message('Preparando imágenes…');try{
-      await persist();const snapshot=clone({...report,rows:Object.fromEntries(productionOrderedRows(report,processOrder))}),services=getServices();
+      if(saveCurrent)await persist();const services=getServices();const snapshot=saveCurrent?await services.identifyReport(clone({...report,rows:Object.fromEntries(productionOrderedRows(report,processOrder))})):clone(selected);
       if(typeof services.onPrepareImages!=='function')throw Error('Esta versión no puede preparar imágenes.');
-      const images=await services.onPrepareImages(snapshot,clone(report.catalogSnapshot||catalog));if(!Array.isArray(images)||!images.length)throw Error('No se generaron imágenes.');
-      imagesList.replaceChildren();imagesDialog.querySelector('.prod-share-all')?.remove();let initialMessage=typeof services.messageForReport==='function'?services.messageForReport(snapshot):'';imageMessage.value=initialMessage;imagesStatus.textContent='';
+      const images=await services.onPrepareImages(snapshot,clone(selectedCatalog));if(!Array.isArray(images)||!images.length)throw Error('No se generaron imágenes.');
+      let historyError='';if(saveCurrent)try{await recordReport(snapshot);}catch(error){historyError='El reporte se generó, pero no quedó guardado en el historial: '+(error.message||'error de almacenamiento')+'. Descárgalo como respaldo.';}
+      imagesList.replaceChildren();imagesDialog.querySelector('.prod-share-all')?.remove();let initialMessage=typeof services.messageForReport==='function'?services.messageForReport(snapshot):'';imageMessage.value=initialMessage;imagesStatus.textContent=historyError;
       imagesList.append(node('p','prod-hint',images.length+' imágenes listas · archivos separados'));
       const actions=node('div','prod-share-all'),view=button('Vista previa','prod-secondary',()=>{previewPages=images;previewIndex=0;showPreview();imagePreviewDialog.showModal();});
       const run=(label,handler)=>button(label,'prod-primary',async()=>{if(busy)return;if(label==='Enviar'&&imageMessage.value===initialMessage&&typeof services.messageForReport==='function'){initialMessage=services.messageForReport(snapshot);imageMessage.value=initialMessage;}if(label==='Enviar'&&!imageMessage.value.trim()){imagesStatus.textContent='Escribe un mensaje para compartir.';imageMessage.focus();return;}if(typeof handler!=='function'){imagesStatus.textContent='Esta función no está disponible en este dispositivo.';return;}lock(true);imagesStatus.textContent='Preparando…';try{imagesStatus.textContent=await handler(images,snapshot,imageMessage.value)||'Confirma el envío en la aplicación elegida.';}catch(error){imagesStatus.textContent=error.message||'No se pudo completar la operación.';}finally{lock(false);}});
       actions.append(view,run('Descargar',services.onDownloadImages),run('Enviar',services.onShareImages));imagesList.after(actions);
-      imagesDialog.showModal();message('Imágenes listas para revisar.');
+      if(historyDialog.open)historyDialog.close();imagesDialog.showModal();message(historyError||'Reporte listo para revisar y guardado en el historial.',Boolean(historyError));
     }catch(error){message(error.message||'No se pudieron preparar las imágenes; el borrador se conserva.',true);}finally{lock(false);}
   }
   async function open(options={}){

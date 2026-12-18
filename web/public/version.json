@@ -1,6 +1,6 @@
 {
-  "version": "0.5.76",
+  "version": "0.5.77",
   "protocol": 1,
-  "updated": "2026-12-14",
-  "notes": "El encabezado de las imágenes de bitácora deja más espacio entre SuperTools y el título."
+  "updated": "2026-12-18",
+  "notes": "Los reportes generados de planta se guardan en un historial consultable y el botón dice Compartir reporte."
 }
