@@ -1,7 +1,7 @@
 import {createTeamCarousel,teamInitials} from './team-carousel.js';
 import {isSupabaseAuthCallbackHash} from './cloud-client.js';
 import {productionSettingsStorage} from './production-settings.js';
-import {productionSettingsApi,loomPhotos,shiftLogbookApi,documentChecklistApi,assignmentBoard,configureInsforgeSessionStorage} from './insforge-admin.js';
+import {productionSettingsApi,productionReportHistoryApi,loomPhotos,shiftLogbookApi,documentChecklistApi,assignmentBoard,configureInsforgeSessionStorage} from './insforge-admin.js';
 import {logbookSupervisorName} from './shift-logbook-model.js';
 import {createLoomStudio} from './looms-studio.js';
 import {createShiftLogbook} from './shift-logbook.js';
@@ -4805,7 +4805,7 @@ async function boot() {
   const productionStorage=productionSettingsStorage(app.storage,productionSettingsApi);
   const loomStorage=productionSettingsStorage(app.storage,productionSettingsApi);
   const laminationStorage=productionSettingsStorage(app.storage,productionSettingsApi);
-  app.productionStudio=createProductionStudio(()=>({storage:productionStorage,onClose:()=>{app.teamToolsOpen=true;renderAll(dom,app,{syncFields:false});dom.teamToolsHome?.focus();},identifyReport:reportWithSupervisor,onShare:(report,catalog)=>exportProduction(report,catalog),onDownload:app.mode==='native'?null:(report,catalog)=>exportProduction(report,catalog,true),onPrepareImages:async(report,catalog)=>{const [brandLogo,superToolsLogo]=await Promise.all([loadReportBrand(),loadSuperToolsBrand()]);return createProductionImages(report.supervisorName?report:await reportWithSupervisor(report),catalog,{brandLogo,superToolsLogo});},messageForReport:productionShareMessage,onShareImages:shareProductionImages,onDownloadImages:downloadProductionImages}));
+  app.productionStudio=createProductionStudio(()=>({storage:productionStorage,reportHistoryApi:productionReportHistoryApi,onClose:()=>{app.teamToolsOpen=true;renderAll(dom,app,{syncFields:false});dom.teamToolsHome?.focus();},identifyReport:reportWithSupervisor,onShare:(report,catalog)=>exportProduction(report,catalog),onDownload:app.mode==='native'?null:(report,catalog)=>exportProduction(report,catalog,true),onPrepareImages:async(report,catalog)=>{const [brandLogo,superToolsLogo]=await Promise.all([loadReportBrand(),loadSuperToolsBrand()]);return createProductionImages(report.supervisorName?report:await reportWithSupervisor(report),catalog,{brandLogo,superToolsLogo});},messageForReport:productionShareMessage,onShareImages:shareProductionImages,onDownloadImages:downloadProductionImages}));
   document.getElementById('open-production').addEventListener('click',()=>launchTeamTool(dom,app,'production'));
   app.shiftLogbook=createShiftLogbook(()=>({storage:productionStorage,api:shiftLogbookApi,shareImages:shareLogbookImages,downloadImages:downloadLogbookImages,openSupervisorLogin:continuation=>app.cloud?.openSupervisorLogin(continuation)}));
   document.getElementById('open-logbook').addEventListener('click',()=>launchTeamTool(dom,app,'logbook'));

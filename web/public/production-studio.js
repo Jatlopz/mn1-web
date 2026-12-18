@@ -1,7 +1,7 @@
 export function productionImageShareMode(mode, userAgent='') { return mode !== 'native' && /Windows/i.test(userAgent) ? 'download' : 'share'; }
 import { defaultCatalog, normalizeCatalog, catalogKey, PROCESS_LIMITS } from './plant-catalog.js';
 import { createProductionReport, normalizeProductionReport, parseProductionNumber, calculateEfficiency, validateProductionReport, productionDraftKey, hasEfficiencyInput, efficiencyRows, productionTimingFor, requiresEfficiencyReason, productionStatusDisplay, efficiencyMeetsTarget, efficiencyCommentDisplay, productionCountLabels, PRODUCTION_REPORT_TITLE, PRODUCTION_HISTORY_LIMIT } from './production-model.js';
-import {productionReportHistoryKey,readSavedProductionReports,saveProductionReportToHistory} from './production-report-history.js';
+import {readCloudProductionReports} from './production-report-history.js';
 
 const clone = value => JSON.parse(JSON.stringify(value));
 const fmt = value => value === null ? 'Sin datos' : new Intl.NumberFormat('es-HN', {maximumFractionDigits:2}).format(value);
@@ -243,9 +243,9 @@ export function createProductionStudio(getServices) {
   const share=button('Compartir PDF','prod-primary',()=>void exportReport('onShare'));
   const imagesButton=button('Compartir reporte','prod-secondary',()=>void prepareImages());
   footer.append(save,download,imagesButton,share);
-  const privacy=node('p','prod-privacy','Borrador, catálogo e historial de reportes guardados en este dispositivo. Descarga los reportes que necesites como respaldo externo.');
+  const privacy=node('p','prod-privacy','El borrador se conserva en este dispositivo. Los reportes generados se guardan en el historial compartido de la nube.');
   shell.append(header,context,timingCard,timingEditor,tabs,catalogNotice,feedback,errors,statusPanel,effPanel,previewPanel,footer,privacy);root.append(shell);doc.body.append(root);
-  let report=null,catalog=null,contextValue=null,busy=false,dirty=false,tab='status',priorAppHidden=false,queue=Promise.resolve(),catalogChanged=false,productHistory=Object.create(null),productHistoryWritable=true,productHistoryWarning='',processOrder=null,orderWritable=true,defaults={version:1,months:{}},defaultsWritable=true,savedReports=[],historyReadable=true;
+  let report=null,catalog=null,contextValue=null,busy=false,dirty=false,tab='status',priorAppHidden=false,queue=Promise.resolve(),catalogChanged=false,productHistory=Object.create(null),productHistoryWritable=true,productHistoryWarning='',processOrder=null,orderWritable=true,defaults={version:1,months:{}},defaultsWritable=true,savedReports=[],historyReadable=true,historyMore=false;
   const app=doc.getElementById('app');
   const catalogDialog=node('dialog','prod-catalog-dialog');catalogDialog.setAttribute('aria-labelledby','prod-catalog-title');
   const catalogHead=node('div','prod-dialog-head'),catalogTitle=node('h2','','Catálogo de procesos');catalogTitle.id='prod-catalog-title';
@@ -274,23 +274,23 @@ export function createProductionStudio(getServices) {
   function showPreview(){const image=previewPages[previewIndex];previewImage.src=image.dataUrl;previewImage.alt='Vista previa: '+image.section;previewTitle.textContent=image.section;previewCount.textContent=(previewIndex+1)+' / '+previewPages.length;previous.disabled=previewIndex===0;next.disabled=previewIndex===previewPages.length-1;}
   previewNavigation.append(previous,previewCount,next);previewHead.append(previewNavigation);imagePreviewDialog.append(previewHead,previewImage);root.append(imagePreviewDialog);
   const historyDialog=node('dialog','prod-detail-dialog prod-history-dialog'),historyHead=node('div','prod-dialog-head'),historyTitle=node('h2','','Historial de reportes'),historyClose=button('×','prod-icon',()=>historyDialog.close()),historyList=node('div','prod-history-list'),historyStatus=node('p','prod-feedback');
-  historyTitle.id='prod-history-title';historyDialog.setAttribute('aria-labelledby',historyTitle.id);historyClose.setAttribute('aria-label','Cerrar historial');historyHead.append(historyTitle,historyClose);historyDialog.append(historyHead,node('p','prod-hint','Reportes generados en este dispositivo. Cada registro conserva los datos y el orden de los procesos de ese momento.'),historyList,historyStatus);root.append(historyDialog);
+  historyTitle.id='prod-history-title';historyDialog.setAttribute('aria-labelledby',historyTitle.id);historyClose.setAttribute('aria-label','Cerrar historial');historyHead.append(historyTitle,historyClose);historyDialog.append(historyHead,node('p','prod-hint','Reportes compartidos en la nube. Cada registro conserva los datos y el orden de los procesos de ese momento.'),historyList,historyStatus);root.append(historyDialog);
   function serial(operation){const task=queue.then(operation);queue=task.catch(()=>{});return task;}
   function renderHistory(){
     historyList.replaceChildren();historyStatus.textContent='';
-    if(!historyReadable){historyStatus.textContent='No se pudo leer el historial. No se sobrescribirá.';return;}
-    if(!savedReports.length){historyList.append(node('p','prod-empty','Aún no hay reportes generados en este dispositivo.'));return;}
-    for(const entry of [...savedReports].reverse()){
+    if(!historyReadable){historyStatus.textContent='No se pudo consultar el historial compartido. Revisa tu conexión y sesión.';return;}
+    if(!savedReports.length){historyList.append(node('p','prod-empty','Aún no hay reportes guardados en la nube para este equipo.'));return;}
+    for(const entry of savedReports){
       const item=node('article','prod-history-item'),info=node('div');
       info.append(node('strong','',dateLabel(entry.report.date)+' · Estatus '+entry.report.statusShift),node('p','prod-hint','Eficiencias '+entry.report.efficiencyShift+' · '+dateLabel(entry.report.efficiencyDate??entry.report.date)+' · '+(entry.report.supervisorName||'Supervisor')));
       const action=button('Ver y compartir','prod-secondary',()=>void prepareImages(entry.report,false));item.append(info,action);historyList.append(item);
     }
+    if(historyMore)historyList.append(button('Cargar reportes anteriores','prod-secondary',()=>void loadMoreHistory()));
   }
-  async function openHistory(){if(busy||!report)return;historyStatus.textContent='Cargando historial…';try{savedReports=readSavedProductionReports(await getServices().storage.getText(productionReportHistoryKey(contextValue.teamId)),contextValue.teamId);historyReadable=true;}catch{historyReadable=false;}renderHistory();historyDialog.showModal();}
+  async function openHistory(){if(busy||!report)return;historyStatus.textContent='Cargando historial…';try{const page=readCloudProductionReports(await getServices().reportHistoryApi.feed(contextValue.teamId,0),contextValue.teamId);savedReports=page.reports;historyMore=page.more;historyReadable=true;}catch(error){savedReports=[];historyMore=false;historyReadable=false;historyStatus.textContent=error.message||'No se pudo consultar el historial.';}renderHistory();historyDialog.showModal();}
+  async function loadMoreHistory(){if(!historyMore)return;try{const page=readCloudProductionReports(await getServices().reportHistoryApi.feed(contextValue.teamId,savedReports.length),contextValue.teamId);savedReports.push(...page.reports);historyMore=page.more;renderHistory();}catch(error){historyStatus.textContent=error.message||'No se pudieron cargar más reportes.';}}
   async function recordReport(snapshot){
-    if(!historyReadable)throw Error('El historial no se pudo leer; no se guardará encima de los respaldos existentes.');
-    const result=await serial(()=>saveProductionReportToHistory(getServices().storage,snapshot));
-    savedReports=result.entries;
+    await serial(()=>getServices().reportHistoryApi.publish(snapshot));
   }
   const stamp=()=>{dirty=true;report.updatedAt=new Date().toISOString();};
   function selectTab(id){tab=id;root.dataset.tab=id;for(const [key,panel] of Object.entries(panels)){panel.hidden=key!==id;tabButtons[key].setAttribute('aria-pressed',String(key===id));}if(id==='preview')renderPreview();}

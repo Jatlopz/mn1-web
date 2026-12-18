@@ -1,6 +1,6 @@
 {
-  "version": "0.5.77",
+  "version": "0.5.78",
   "protocol": 1,
   "updated": "2026-12-18",
-  "notes": "Los reportes generados de planta se guardan en un historial consultable y el botón dice Compartir reporte."
+  "notes": "Los reportes de planta se guardan en Supabase y el historial está disponible para todos los supervisores autorizados del equipo."
 }

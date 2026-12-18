@@ -1,4 +1,5 @@
 import {CloudClient} from './cloud-client.js';
+import {productionReportPayload} from './production-report-history.js';
 
 let client,ready=Promise.resolve();
 const shared=()=>{if(!client)throw Error('El acceso compartido no está preparado.');return client;};
@@ -162,4 +163,11 @@ export const productionSettingsApi=Object.freeze({
   async publish(plant,team,revision,settings){return unwrap(await authenticatedRpc('st_production_settings_publish',{
     p_plant:plant,p_team:team,p_expected:revision,p_settings:settings
   }));}
+});
+
+export const productionReportHistoryApi=Object.freeze({
+ async feed(team,offset=0){return unwrap(await authenticatedRpc('st_production_report_feed',{p_team:team,p_offset:offset}));},
+ async publish(report){return unwrap(await authenticatedRpc('st_production_report_publish',{
+  p_id:crypto.randomUUID(),p_team:report.teamId,p_plant:report.plantId,p_report:productionReportPayload(report)
+ }));}
 });
