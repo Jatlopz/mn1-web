@@ -1,6 +1,6 @@
 {
-  "version": "0.5.79",
+  "version": "0.5.80",
   "protocol": 1,
   "updated": "2026-12-23",
-  "notes": "Iconos vectoriales con acabado de vidrio y distribución más amplia de las herramientas en escritorio."
+  "notes": "Regresan los iconos 3D originales a todo color; se conserva la distribución amplia de escritorio."
 }
