@@ -142,13 +142,9 @@ export function createToolIcon(toolId,doc=document){
   svg.append(element);
  }
  svg.setAttribute('hidden','');
- const image=doc.createElement('img');
- if(id==='checklist'){svg.removeAttribute('hidden');wrap.append(svg);return wrap;}
- image.src=new URL(`./tool-art/${id}.png`,import.meta.url).href;
- image.alt='';
- image.decoding='async';
- image.onerror=()=>{image.hidden=true;wrap.classList.add('tool-icon--fallback');svg.removeAttribute('hidden');};
- wrap.append(image,svg);return wrap;
+ svg.removeAttribute('hidden');
+ wrap.append(svg);
+ return wrap;
 }
 
 export function installToolIcons(root=document){

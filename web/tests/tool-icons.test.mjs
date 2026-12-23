@@ -14,19 +14,22 @@ test('cada herramienta tiene una ilustración isométrica detallada y propia',()
  }
 });
 
-test('cada ilustración conserva su detalle con un solo tono del tema activo',async()=>{
+test('cada ilustración vectorial usa los colores y reflejos del tema activo',async()=>{
  const css=await readFile(new URL('../public/premium.css',import.meta.url),'utf8');
- assert.match(css,/\.tool-icon--announcement/);
- assert.match(css,/\.tool-icon--looms/);
  assert.match(css,/tool-icon__gradient-white/);
  assert.match(css,/tool-icon__gradient-deep/);
  assert.match(css,/--tool-a:/);
  assert.match(css,/--tool-b:/);
  assert.match(css,/--tool-c:/);
  assert.match(css,/--tool-a:var\(--lime\)/);
- assert.match(css,/mix-blend-mode:color/);
- assert.match(css,/filter:grayscale\(1\)/);
- assert.ok((css.match(/\.tool-icon--\w+\{--tool-art-image:/g)||[]).length>=6);
+ assert.match(css,/\.tool-icon\{border:1px solid color-mix/);
+ assert.match(css,/\.tool-icon svg\{width:94%/);
+ assert.doesNotMatch(css,/filter:grayscale\(1\)/);
+ const implementation=await readFile(new URL('../public/tool-icons.js',import.meta.url),'utf8');
+ assert.match(implementation,/announcement:'open-announcement'/);
+ assert.match(implementation,/looms:'open-looms'/);
+ assert.match(implementation,/wrap\.append\(svg\)/);
+ assert.doesNotMatch(implementation,/createElement\('img'\)/);
  assert.doesNotMatch(css,/\.tool-icon--\w+\{--tool-a:rgb\(/);
  const iconCss=css.slice(css.indexOf('Tool illustrations share'),css.indexOf('/* Airier interface'));
  assert.doesNotMatch(iconCss,/#[0-9a-f]{6}\b/i);

@@ -1,6 +1,6 @@
 {
-  "version": "0.5.78",
+  "version": "0.5.79",
   "protocol": 1,
-  "updated": "2026-12-18",
-  "notes": "Los reportes de planta se guardan en Supabase y el historial está disponible para todos los supervisores autorizados del equipo."
+  "updated": "2026-12-23",
+  "notes": "Iconos vectoriales con acabado de vidrio y distribución más amplia de las herramientas en escritorio."
 }
