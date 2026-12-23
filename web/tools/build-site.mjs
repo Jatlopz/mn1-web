@@ -259,12 +259,12 @@ const COMPAT_0548_SET = new Set(COMPAT_0548);
 const COMPAT_0549_SET = new Set(COMPAT_0549);
 const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 export const TOOL_ART = Object.freeze([
-  {path:'tool-art/announcement.png',size:1477465,sha256:'5e56181825c0bcfe51d56461de314e295acdb394537f5d78e77a7bd28d9e2480'},
-  {path:'tool-art/report.png',size:1734675,sha256:'daffc17b994aa1dd7ea4238fa5fd9c3635cf2e333be6874b9d861e2d9eed4518'},
-  {path:'tool-art/production.png',size:922388,sha256:'392abbe0c576bafdbcd9f8e203262721c6e74f5a80261fe5458d4ca482699d47'},
-  {path:'tool-art/logbook.png',size:1241316,sha256:'74056d1018219f530d0ff739b9f51e3828e5a526c5637b308928cec91ced2e8e'},
-  {path:'tool-art/lamination.png',size:1233823,sha256:'2a9dc3c1337a101eca61f82a5b2a3ef9f13e38d36c4147d8eb92f3ef087fd498'},
-  {path:'tool-art/looms.png',size:1289971,sha256:'4a1359c228dc9652bd5776cfd30d509f3a1a7c2ad84a456946e4bf68923ab9c6'},
+  {path:'tool-art/announcement.png',size:1610184,sha256:'92cad31503120f134b6c2eafdde3ae9e2fb41f8e56b94da61236ef1158f6de98'},
+  {path:'tool-art/report.png',size:1987086,sha256:'c12287a43ae16e97bcf369973c996ff0e75c7707f50d538bea800eaf590423cd'},
+  {path:'tool-art/production.png',size:1006360,sha256:'ced35010c1362fe8dab1437cea2f943fc329eca5e7661538ace1a19e3db2afe8'},
+  {path:'tool-art/logbook.png',size:1737931,sha256:'6413a0495996fb092fd86cad56f1d386dccae692a384398e15b78b47a48afe11'},
+  {path:'tool-art/lamination.png',size:1500151,sha256:'ae72206dd8afd18d767070d4e0730948fec89dbdd351018f62b7cc3920b60849'},
+  {path:'tool-art/looms.png',size:1677596,sha256:'1b931bc9432988d111db3c2404c0e39cd13c0fda3e23645de9b79bea7cd0ebd3'},
 ]);
 // Metadatos aprobados en docs/STARTER-IMAGES.json. Se fijan aquí para que el empaquetado
 // no dependa de un JSON móvil y sólo pueda publicar estas dos imágenes.

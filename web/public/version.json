@@ -1,6 +1,6 @@
 {
-  "version": "0.5.80",
+  "version": "0.5.81",
   "protocol": 1,
   "updated": "2026-12-23",
-  "notes": "Regresan los iconos 3D originales a todo color; se conserva la distribución amplia de escritorio."
+  "notes": "Iconos 3D con materiales y colores realistas; Telares representa un telar circular industrial."
 }
