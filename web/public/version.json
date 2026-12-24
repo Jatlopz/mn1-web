@@ -1,6 +1,6 @@
 {
-  "version": "0.5.84",
+  "version": "0.5.85",
   "protocol": 1,
   "updated": "2026-12-23",
-  "notes": "Carrusel de herramientas a todo el ancho en escritorio, iconos grandes y placa BITÁCORA en el libro."
+  "notes": "Icono de bitácora corregido: libro cerrado con portada proporcionada y título visible."
 }
