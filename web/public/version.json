@@ -1,6 +1,6 @@
 {
-  "version": "0.5.83",
+  "version": "0.5.84",
   "protocol": 1,
   "updated": "2026-12-23",
-  "notes": "Calendario y logo del equipo más grandes; accesos rápidos en carrusel y herramientas en casilleros."
+  "notes": "Carrusel de herramientas a todo el ancho en escritorio, iconos grandes y placa BITÁCORA en el libro."
 }

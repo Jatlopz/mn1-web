@@ -262,7 +262,7 @@ export const TOOL_ART = Object.freeze([
   {path:'tool-art/announcement.png',size:1610184,sha256:'92cad31503120f134b6c2eafdde3ae9e2fb41f8e56b94da61236ef1158f6de98'},
   {path:'tool-art/report.png',size:1987086,sha256:'c12287a43ae16e97bcf369973c996ff0e75c7707f50d538bea800eaf590423cd'},
   {path:'tool-art/production.png',size:1006360,sha256:'ced35010c1362fe8dab1437cea2f943fc329eca5e7661538ace1a19e3db2afe8'},
-  {path:'tool-art/logbook.png',size:1873134,sha256:'31ccc1f225ffc5fa56eba02cd45d861a8e8de533df5acaaeca9346d020117fb8'},
+  {path:'tool-art/logbook.png',size:1688585,sha256:'09f87d30184a70b90a821bb6f2f7df099f56e3381b0530ea6a1c1e0fdfce60c8'},
   {path:'tool-art/lamination.png',size:1500151,sha256:'ae72206dd8afd18d767070d4e0730948fec89dbdd351018f62b7cc3920b60849'},
   {path:'tool-art/looms.png',size:1677596,sha256:'1b931bc9432988d111db3c2404c0e39cd13c0fda3e23645de9b79bea7cd0ebd3'},
 ]);

@@ -3130,3 +3130,11 @@
 @media(max-width:600px){:root[data-theme] .shortcut-carousel-track{grid-template-columns:minmax(0,.6fr) minmax(0,1.6fr) minmax(0,.6fr);min-height:205px;margin-inline:40px;gap:0}:root[data-theme] .shortcut-carousel-track>.team-shortcut{min-height:140px;padding:4px}:root[data-theme] .shortcut-carousel-track .tool-icon{width:125px;height:125px;flex-basis:125px}:root[data-theme] .shortcut-carousel-track .shortcut-name{font-size:.78rem}:root[data-theme] .shortcut-carousel-arrow{width:38px;height:38px;top:calc(50% - 19px)}:root[data-theme] .team-tools-toolbar>.iso-calendar-card{flex-basis:8.25rem;width:8.25rem;min-height:5.7rem}:root[data-theme] .team-tools-toolbar .iso-calendar-copy time{white-space:nowrap;font-size:.58rem}}
 @media(prefers-reduced-motion:reduce){:root[data-theme] .shortcut-carousel-track>.team-shortcut{transition:none}}
 @media(forced-colors:active){:root[data-theme] .shortcut-carousel-track>.team-shortcut[data-carousel-position=center]{outline:2px solid Highlight}:root[data-theme] .shortcut-carousel-arrow{background:Canvas;color:ButtonText}}
+@media(min-width:1000px){
+ :root[data-theme] .team-tools-home>.shortcut-carousel{width:100%;max-width:none;margin-inline:0}
+ :root[data-theme] .shortcut-carousel-track{min-height:330px;margin-inline:72px;gap:clamp(16px,3vw,48px)}
+ :root[data-theme] .shortcut-carousel-track>.team-shortcut{max-width:300px;min-height:286px}
+ :root[data-theme] .shortcut-carousel-track .tool-icon{width:230px;height:230px;flex-basis:230px}
+ :root[data-theme] .shortcut-carousel-track .shortcut-name{font-size:1.12rem}
+ :root[data-theme] .shortcut-carousel-arrow{width:58px;height:58px;top:calc(50% - 29px)}
+}
