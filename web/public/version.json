@@ -1,6 +1,6 @@
 {
-  "version": "0.5.82",
+  "version": "0.5.83",
   "protocol": 1,
   "updated": "2026-12-23",
-  "notes": "Distribución amplia con accesos rápidos en una fila; Bitácora usa un libro de registro con pluma."
+  "notes": "Calendario y logo del equipo más grandes; accesos rápidos en carrusel y herramientas en casilleros."
 }

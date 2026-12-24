@@ -1,4 +1,4 @@
-import {createTeamCarousel,teamInitials} from './team-carousel.js';
+import {createTeamCarousel,createShortcutCarousel,teamInitials} from './team-carousel.js';
 import {isSupabaseAuthCallbackHash} from './cloud-client.js';
 import {productionSettingsStorage} from './production-settings.js';
 import {productionSettingsApi,productionReportHistoryApi,loomPhotos,shiftLogbookApi,documentChecklistApi,assignmentBoard,configureInsforgeSessionStorage} from './insforge-admin.js';
@@ -2326,7 +2326,9 @@ function renderTeamTools(dom,app) {
   const grid=document.getElementById('team-shortcuts');grid.replaceChildren();
   const chosen=toolShortcutsForTeam(app.toolShortcuts?.[id],definition);
   document.getElementById('shortcuts-empty').hidden=chosen.length>0;
-  for(const toolId of chosen){const tool=TEAM_TOOLS.find(t=>t.id===toolId);const button=document.createElement('button');button.type='button';button.className='team-shortcut';button.disabled=app.busy||app.switching;const icon=createToolIcon(toolId,document);icon.classList.add('shortcut-icon');button.setAttribute('aria-label',tool.name);button.title=tool.name;button.append(icon);button.addEventListener('click',()=>launchTeamTool(dom,app,toolId));grid.append(button);}
+  for(const toolId of chosen){const tool=TEAM_TOOLS.find(t=>t.id===toolId);const button=document.createElement('button');button.type='button';button.className='team-shortcut';button.dataset.toolId=toolId;button.disabled=app.busy||app.switching;const icon=createToolIcon(toolId,document);icon.classList.add('shortcut-icon');const label=document.createElement('span');label.className='shortcut-name';label.textContent=tool.name;button.setAttribute('aria-label',tool.name);button.title=tool.name;button.append(icon,label);button.addEventListener('click',()=>launchTeamTool(dom,app,toolId));grid.append(button);}
+  app.shortcutCarousel ||= createShortcutCarousel(grid);
+  app.shortcutCarousel.refresh();
 }
 
 function openWorkspaceFor(dom, app, profileId, options = {}) {

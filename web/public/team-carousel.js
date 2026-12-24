@@ -6,6 +6,36 @@ export function nearestTeamIndex(items,scrollLeft,width){
 }
 export function wrapTeamIndex(index,count){return count?((index%count)+count)%count:-1;}
 export function teamInitials(name){return String(name||'Equipo').split(/\s+/).filter(w=>w&&!/^(los|las|el|la|de|del|y)$/i.test(w)).slice(0,2).map(w=>Array.from(w)[0]).join('').toLocaleUpperCase('es');}
+export function createShortcutCarousel(track){
+ const root=track.ownerDocument,win=root.defaultView;
+ const shell=root.createElement('section');shell.className='shortcut-carousel';shell.setAttribute('aria-label','Accesos rápidos');shell.setAttribute('aria-roledescription','carrusel');
+ track.before(shell);shell.append(track);track.classList.add('shortcut-carousel-track');track.setAttribute('role','group');track.setAttribute('aria-label','Herramientas. Desliza o usa las flechas para cambiar.');
+ const arrow=(label,path)=>{const button=root.createElement('button');button.type='button';button.className='shortcut-carousel-arrow';button.setAttribute('aria-label',label);button.innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg>`;shell.append(button);return button;};
+ const prev=arrow('Herramienta anterior','m14 5-7 7 7 7'),next=arrow('Herramienta siguiente','m10 5 7 7-7 7');
+ let items=[],index=0,activeId='',start=null,suppressUntil=0,hoverTimer=0;
+ const reduce=()=>win.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+ function stopHover(){win.clearInterval(hoverTimer);hoverTimer=0;}
+ function paint(){
+  items.forEach((item,i)=>{
+   const position=i===index?'center':i===wrapTeamIndex(index-1,items.length)?'previous':i===wrapTeamIndex(index+1,items.length)?'next':'';
+   item.hidden=!position;item.dataset.carouselPosition=position;item.tabIndex=position==='center'?0:-1;
+   if(position==='center')item.setAttribute('aria-current','true');else item.removeAttribute('aria-current');
+  });
+  activeId=items[index]?.dataset.toolId||'';
+  prev.hidden=next.hidden=items.length<2;
+ }
+ function go(target,{focus=false}={}){if(!items.length)return;index=wrapTeamIndex(target,items.length);paint();if(focus)items[index].focus({preventScroll:true});}
+ function refresh(){items=[...track.querySelectorAll('.team-shortcut')];const selected=items.findIndex(item=>item.dataset.toolId===activeId);index=selected<0?0:selected;shell.hidden=items.length===0;paint();}
+ track.addEventListener('click',event=>{const item=event.target.closest('.team-shortcut');if(!item)return;if(win.performance.now()<suppressUntil){event.preventDefault();event.stopImmediatePropagation();return;}const target=items.indexOf(item);if(target!==index){event.preventDefault();event.stopImmediatePropagation();go(target);}},true);
+ track.addEventListener('keydown',event=>{if(!event.target.closest('.team-shortcut'))return;let target;if(event.key==='ArrowLeft')target=index-1;else if(event.key==='ArrowRight')target=index+1;else if(event.key==='Home')target=0;else if(event.key==='End')target=items.length-1;else return;event.preventDefault();go(target,{focus:true});});
+ track.addEventListener('pointerdown',event=>{if(event.button!==0&&event.pointerType==='mouse')return;start={x:event.clientX,y:event.clientY};stopHover();});
+ track.addEventListener('pointerup',event=>{if(!start)return;const dx=event.clientX-start.x,dy=event.clientY-start.y;start=null;if(Math.abs(dx)<40||Math.abs(dx)<Math.abs(dy))return;suppressUntil=win.performance.now()+450;go(index+(dx<0?1:-1));});
+ track.addEventListener('pointercancel',()=>{start=null;});
+ prev.addEventListener('click',()=>go(index-1,{focus:true}));next.addEventListener('click',()=>go(index+1,{focus:true}));
+ shell.addEventListener('mouseenter',()=>{if(items.length<2||reduce()||!win.matchMedia?.('(hover: hover) and (pointer: fine)').matches)return;stopHover();hoverTimer=win.setInterval(()=>{if(!shell.contains(root.activeElement))go(index+1);},2400);});
+ shell.addEventListener('mouseleave',stopHover);shell.addEventListener('focusin',stopHover);
+ return {refresh};
+}
 export function createTeamCarousel(track){
  const root=track.ownerDocument,win=root.defaultView,reduce=()=>win.matchMedia('(prefers-reduced-motion: reduce)').matches;
  const shell=root.createElement('section');shell.className='team-carousel';shell.setAttribute('aria-label','Selector de equipos');shell.setAttribute('aria-roledescription','carrusel');

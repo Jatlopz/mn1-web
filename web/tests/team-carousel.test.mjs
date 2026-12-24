@@ -9,6 +9,15 @@ test('el carrusel centra por geometría, conserva orden y limita los extremos',(
 test('el carrusel navega en ciclo en ambas direcciones',()=>{
  assert.equal(wrapTeamIndex(4,4),0);assert.equal(wrapTeamIndex(-1,4),3);assert.equal(wrapTeamIndex(7,4),3);assert.equal(wrapTeamIndex(0,0),-1);
 });
+test('los accesos rápidos usan el mismo ciclo de navegación sin perder sus acciones',async()=>{
+ const app=await readFile(new URL('../public/app.js',import.meta.url),'utf8'),source=await readFile(new URL('../public/team-carousel.js',import.meta.url),'utf8'),css=await readFile(new URL('../public/premium.css',import.meta.url),'utf8');
+ assert.match(app,/createShortcutCarousel\(grid\)/);
+ assert.match(app,/shortcutCarousel\.refresh\(\)/);
+ assert.match(source,/track\.addEventListener\('click'.*stopImmediatePropagation/);
+ assert.match(source,/ArrowLeft/);
+ assert.match(source,/pointerup/);
+ assert.match(css,/\.shortcut-carousel-track>\.team-shortcut\[data-carousel-position=center\]/);
+});
 test('identidad alternativa para equipos sin imagen sin inventar un logo',()=>{
  assert.equal(teamInitials('Los Indestructibles'),'I');assert.equal(teamInitials('Los Super Guerreros'),'SG');assert.equal(teamInitials('Equipo de producción y calidad'),'EP');assert.equal(teamInitials(''),'E');
 });
